@@ -13,6 +13,13 @@ class Tokenizer {
   }
 
   /**
+   * Whether the tokenizer reached EOF.
+   */
+  isEOF() {
+    return this._cursor === this._string.length;
+  }
+
+  /**
    * Whether we still have more tokens.
    */
   hasMoreTokens() {
@@ -40,6 +47,22 @@ class Tokenizer {
       return {
         type: 'NUMBER',
         value: number,
+      };
+    }
+
+    // Strings:
+    if (string[0] === '"') {
+      let s = '';
+
+      do {
+        s += string[this._cursor++];
+      } while (string[this._cursor] !== '"' && !this.isEOF());
+
+      s += this._cursor++; // skip "
+
+      return {
+        type: 'STRING',
+        value: s,
       };
     }
 
