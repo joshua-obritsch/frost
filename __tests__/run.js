@@ -11,6 +11,7 @@ const assert = require('assert');
 const tests = [
   require('./literals-test.js'),
   require('./statement-list-test.js'),
+  require('./block-test.js'),
 ];
 
 const parser = new Parser();
@@ -37,7 +38,7 @@ function exec() {
 }
 
 // Manual test:
-exec();
+//exec();
 
 /**
  * Test function.
