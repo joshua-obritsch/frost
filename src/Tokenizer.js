@@ -12,6 +12,9 @@ const Spec = [
   // Skip single-line comments:
   [/^\/\/.*/, null],
 
+  // Skip multi-line comments:
+  [/^\/\*[\s\S]*?\*\//, null],
+
   // ---------------------------------------------------------
   // Numbers:
 

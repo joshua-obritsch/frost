@@ -8,8 +8,10 @@ const parser = new Parser();
 
 const program = `
 
-  // Number:
-  42
+  /**
+   * Documentation comment:
+   */
+  "hello"
 
 `;
 
