@@ -24,7 +24,7 @@ const parser = new Parser();
 function exec() {
   const program = `
 
-    2 * 2 * 2;
+    (2 + 2) * 2;
 
   `;
 
