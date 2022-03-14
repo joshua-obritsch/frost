@@ -12,6 +12,7 @@ const tests = [
   require('./literals-test.js'),
   require('./statement-list-test.js'),
   require('./block-test.js'),
+  require('./empty-statement-test.js'),
 ];
 
 const parser = new Parser();
@@ -22,13 +23,7 @@ const parser = new Parser();
 function exec() {
   const program = `
 
-    /**
-     * Documentation comment:
-     */
-    "hello";
-
-    // Number:
-    42;
+    ;
 
   `;
 
@@ -38,7 +33,7 @@ function exec() {
 }
 
 // Manual test:
-//exec();
+exec();
 
 /**
  * Test function.
