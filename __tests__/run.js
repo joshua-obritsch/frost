@@ -2,7 +2,7 @@
  * Main test runner.
  */
 
-const { Parser } = require('../src/Parser');
+const { Parser } = require('../parser/Parser');
 const assert = require('assert');
 
 /**
