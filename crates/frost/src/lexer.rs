@@ -70,18 +70,23 @@ pub(crate) enum SyntaxKind {
     // Addition Operator
     #[token("+")]
     AddOp,
+
     // Subtraction Operator
     #[token("-")]
     SubOp,
+
     // Multiplication Operator
     #[token("*")]
     MulOp,
+
     // Floating-point Division Operator
     #[token("/")]
     FDivOp,
+
     // Integer Division Operator
     #[token("//")]
     IDivOp,
+
     // Exponentiation Operator
     #[token("^")]
     PowOp,
@@ -92,6 +97,7 @@ pub(crate) enum SyntaxKind {
     // Single-line Comment
     #[regex(r#"\-\-[^\n]*"#)]
     LineComment,
+
     // Multi-line comment
     #[regex(r"\{\-([^-]|\-*[^-}])*\-+\}")]
     BlockComment,
@@ -100,22 +106,26 @@ pub(crate) enum SyntaxKind {
     // Literals
 
     // Integer Literal
-    #[regex(r#"[+-]?\d+"#, priority = 2)]
+    #[regex(r#"[+-]?[0-9][0-9_]*([eE][+]?[0-9][0-9_]*)?"#)]
+    #[regex(r#"0[bB]_*[01][01_]*"#)]
+    #[regex(r#"0[oO]_*[0-7][0-7_]*"#)]
+    #[regex(r#"0[xX]_*[a-fA-F0-9][a-fA-F0-9_]*"#)]
     IntLit,
+
     // Floating-point Literal
-    #[regex(r#"[+-]?\d+\.\d+"#, priority = 1)]
+    #[regex(r#"[+-]?[0-9][0-9_]*\.[0-9][0-9_]*([eE][+-]?[0-9][0-9_]*)?"#)]
     FloatLit,
+
     // Character Literal
     #[regex(
         r#"'(\p{L}\p{M}*|\p{N}|\p{P}|\p{S}|\p{Z}|\\?.|\\u\{[a-fA-F0-9][a-fA-F0-9][a-fA-F0-9][a-fA-F0-9][a-fA-F0-9]?[a-fA-F0-9]?\})'"#
     )]
     CharLit,
+
     // String Literal
     #[regex(r#""(\\"|[^"\n])*""#)]
-    StrLit,
-    // Multi-line String Literal
     #[regex(r#""""([^"]|"[^"]|""[^"])*""""#)]
-    MulStrLit,
+    StrLit,
 
     // ------------------------------------------------------------------------
     // Miscellaneous
@@ -190,17 +200,24 @@ mod tests {
         check("0", SyntaxKind::IntLit);
         check("42", SyntaxKind::IntLit);
         check("9000", SyntaxKind::IntLit);
-        //check("0xFF", SyntaxKind::IntLit);
-        //check("0x000A", SyntaxKind::IntLit);
+        check("12_000", SyntaxKind::IntLit);
+        check("5e3", SyntaxKind::IntLit);
+        check("235e+12", SyntaxKind::IntLit);
+        check("0b10101010", SyntaxKind::IntLit);
+        check("0b_0101_0101", SyntaxKind::IntLit);
+        check("0o537", SyntaxKind::IntLit);
+        check("0o_265_103", SyntaxKind::IntLit);
+        check("0xFF", SyntaxKind::IntLit);
+        check("0x00_0A", SyntaxKind::IntLit);
     }
 
     #[test]
     fn lex_floating_point_literal() {
         check("3.14", SyntaxKind::FloatLit);
-        check("0.1234", SyntaxKind::FloatLit);
-        //check("6.022e23", SyntaxKind::FloatLit);
-        //check("6.022e+23", SyntaxKind::FloatLit);
-        //check("1.602e-19", SyntaxKind::FloatLit);
+        check("0.123_456", SyntaxKind::FloatLit);
+        check("6.022e23", SyntaxKind::FloatLit);
+        check("6.022e+23", SyntaxKind::FloatLit);
+        check("1.602e-19", SyntaxKind::FloatLit);
     }
 
     #[test]
@@ -224,16 +241,12 @@ mod tests {
         check(r#""🙈🙉🙊""#, SyntaxKind::StrLit);
         check(r#""this\n\t\"that\"""#, SyntaxKind::StrLit);
         check(r#""\u{1F648}\u{1F649}\u{1F64A}""#, SyntaxKind::StrLit);
-    }
-
-    #[test]
-    fn lex_multiline_string_literal() {
         check(
             r#""""Triple double quotes let you
                create "multiline strings" which
                can have unescaped quotes and newlines.
                """"#,
-            SyntaxKind::MulStrLit,
+            SyntaxKind::StrLit,
         );
     }
 
