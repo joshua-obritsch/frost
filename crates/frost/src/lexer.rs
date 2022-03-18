@@ -57,12 +57,71 @@ pub(crate) enum SyntaxKind {
     #[token("alias")]
     AliasKw,
 
+    // Catchall
+    #[token("_")]
+    CatchallKw,
+
+    // ------------------------------------------------------------------------
+    // Delimiters and Separators
+
+    // Open Bracket Delimiter
+    #[token("[")]
+    OpenBracketDel,
+
+    // Closed Bracket Delimiter
+    #[token("]")]
+    ClosedBracketDel,
+
+    // Open Curly Bracket Delimiter
+    #[token("{")]
+    OpenBraceDel,
+
+    // Closed Curly Bracket Delimiter
+    #[token("}")]
+    ClosedBraceDel,
+
+    // Open Parenthesis Delimiter
+    #[token("(")]
+    OpenParenDel,
+
+    // Closed Parenthesis Delimiter
+    #[token(")")]
+    ClosedParenDel,
+
+    // Comma Separator
+    #[token(",")]
+    CommaSep,
+
     // ------------------------------------------------------------------------
     // Operators
+
+    // Expose All Operator
+    #[token("..")]
+    AllOp,
+
+    // Arrow Operator
+    #[token("->")]
+    ArrowOp,
+
+    // Assignment Operator
+    #[token("=")]
+    AssignmentOp,
+
+    // Record Field Operator
+    #[token(".")]
+    FieldOp,
+
+    // Lambda Operator
+    #[token("\\")]
+    LambdaOp,
 
     // Type Specification Operator
     #[token(":")]
     TypeOp,
+
+    // Record Update Operator
+    #[token("|")]
+    UpdateOp,
 
     // ------------------------------------------------------------------------
     // Mathematical Operators
