@@ -4,6 +4,7 @@ use num_derive::{FromPrimitive, ToPrimitive};
 #[derive(
     Clone, Copy, Debug, Eq, FromPrimitive, Hash, Logos, Ord, PartialEq, PartialOrd, ToPrimitive,
 )]
+#[logos(subpattern dec = r"[0-9][0-9_]*")]
 pub(crate) enum SyntaxKind {
     // ------------------------------------------------------------------------
     // Keywords
@@ -86,33 +87,49 @@ pub(crate) enum SyntaxKind {
     PowOp,
 
     // ------------------------------------------------------------------------
+    // Comments
+
+    // Single-line Comment
+    #[regex(r#"\-\-[^\n]*"#)]
+    LineComment,
+    // Multi-line comment
+    #[regex(r"\{\-([^-]|\-*[^-}])*\-+\}")]
+    BlockComment,
+
+    // ------------------------------------------------------------------------
     // Literals
 
-    // Character Literal
-    #[regex("'[^']'")]
-    CharLit,
-    // Floating-point Literal
-    #[regex("[+-]?[0-9]+.[0-9]+", priority = 1)]
-    FloatLit,
     // Integer Literal
-    #[regex("[+-]?[0-9]+", priority = 2)]
+    #[regex(r#"[+-]?\d+"#, priority = 2)]
     IntLit,
+    // Floating-point Literal
+    #[regex(r#"[+-]?\d+\.\d+"#, priority = 1)]
+    FloatLit,
+    // Character Literal
+    #[regex(
+        r#"'(\p{L}\p{M}*|\p{N}|\p{P}|\p{S}|\p{Z}|\\?.|\\u\{[a-fA-F0-9][a-fA-F0-9][a-fA-F0-9][a-fA-F0-9][a-fA-F0-9]?[a-fA-F0-9]?\})'"#
+    )]
+    CharLit,
     // String Literal
-    #[regex(r#""(\\"|[^"])*""#)]
+    #[regex(r#""(\\"|[^"\n])*""#)]
     StrLit,
+    // Multi-line String Literal
+    #[regex(r#""""([^"]|"[^"]|""[^"])*""""#)]
+    MulStrLit,
 
     // ------------------------------------------------------------------------
     // Miscellaneous
 
     // Identifier
-    #[regex("[A-Za-z][A-Za-z0-9]+")]
+    #[regex(r#"\p{XID_Start}\p{XID_Continue}*"#)]
     Ident,
 
     // Whitespace
-    #[regex(" +")]
+    #[regex(r#"\s+"#)]
     Whitespace,
 
     // Error
+    #[regex(r"\{\-([^-]|\-+[^-}])*\-?")]
     #[error]
     Error,
 
@@ -154,28 +171,70 @@ mod tests {
     }
 
     #[test]
-    fn lex_numeric_literal() {
-        check("123", SyntaxKind::IntLit);
+    fn lex_line_comment() {
+        check("-- a single-line comment", SyntaxKind::LineComment);
+    }
+
+    #[test]
+    fn lex_block_comment() {
+        check(
+            r#"{- a multi-line comment
+                  cannot be nested
+               -}"#,
+            SyntaxKind::BlockComment,
+        );
+    }
+
+    #[test]
+    fn lex_integer_literal() {
+        check("0", SyntaxKind::IntLit);
+        check("42", SyntaxKind::IntLit);
+        check("9000", SyntaxKind::IntLit);
+        //check("0xFF", SyntaxKind::IntLit);
+        //check("0x000A", SyntaxKind::IntLit);
     }
 
     #[test]
     fn lex_floating_point_literal() {
-        check("123.456", SyntaxKind::FloatLit);
+        check("3.14", SyntaxKind::FloatLit);
+        check("0.1234", SyntaxKind::FloatLit);
+        //check("6.022e23", SyntaxKind::FloatLit);
+        //check("6.022e+23", SyntaxKind::FloatLit);
+        //check("1.602e-19", SyntaxKind::FloatLit);
     }
 
     #[test]
     fn lex_character_literal() {
-        check("'a'", SyntaxKind::CharLit);
+        check(r#"'a'"#, SyntaxKind::CharLit);
+        check(r#"'0'"#, SyntaxKind::CharLit);
+        check(r#"'Z'"#, SyntaxKind::CharLit);
+        check(r#"'"'"#, SyntaxKind::CharLit);
+        check(r#"'Σ'"#, SyntaxKind::CharLit);
+        check(r#"'🙈'"#, SyntaxKind::CharLit);
+        check(r#"'\t'"#, SyntaxKind::CharLit);
+        check(r#"'\"'"#, SyntaxKind::CharLit);
+        check(r#"'\''"#, SyntaxKind::CharLit);
+        check(r#"'\u{1F648}'"#, SyntaxKind::CharLit);
     }
 
     #[test]
     fn lex_string_literal() {
-        check("\"abc\"", SyntaxKind::StrLit);
+        check(r#""Hello!""#, SyntaxKind::StrLit);
+        check(r#""How are you?""#, SyntaxKind::StrLit);
+        check(r#""🙈🙉🙊""#, SyntaxKind::StrLit);
+        check(r#""this\n\t\"that\"""#, SyntaxKind::StrLit);
+        check(r#""\u{1F648}\u{1F649}\u{1F64A}""#, SyntaxKind::StrLit);
     }
 
     #[test]
-    fn lex_string_literal_with_escaped_double_quotes() {
-        check("\"a\\\"bc\"", SyntaxKind::StrLit);
+    fn lex_multiline_string_literal() {
+        check(
+            r#""""Triple double quotes let you
+               create "multiline strings" which
+               can have unescaped quotes and newlines.
+               """"#,
+            SyntaxKind::MulStrLit,
+        );
     }
 
     #[test]
