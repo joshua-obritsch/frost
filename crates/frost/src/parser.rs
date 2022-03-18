@@ -20,7 +20,7 @@ impl<'a> Parser<'a> {
         self.start_node(SyntaxKind::Root);
 
         match self.peek() {
-            Some(SyntaxKind::NumericLiteral) | Some(SyntaxKind::Identifier) => self.bump(),
+            Some(SyntaxKind::IntLit) | Some(SyntaxKind::Ident) => self.bump(),
             _ => {}
         }
 
@@ -91,7 +91,7 @@ mod tests {
             "123",
             expect![[r#"
                 Root@0..3
-                  NumericLiteral@0..3 "123"
+                  IntLit@0..3 "123"
             "#]],
         );
     }
@@ -102,7 +102,7 @@ mod tests {
             "counter",
             expect![[r#"
                 Root@0..7
-                  Identifier@0..7 "counter"
+                  Ident@0..7 "counter"
             "#]],
         );
     }

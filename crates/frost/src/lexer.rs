@@ -8,116 +8,111 @@ pub(crate) enum SyntaxKind {
     // ------------------------------------------------------------------------
     // Keywords
 
-    // If Expressions
+    // If Expression
     #[token("if")]
-    IfKeyword,
+    IfKw,
     #[token("then")]
-    ThenKeyword,
+    ThenKw,
     #[token("else")]
-    ElseKeyword,
+    ElseKw,
 
-    // Case Expressions
+    // Case Expression
     #[token("case")]
-    CaseKeyword,
+    CaseKw,
     #[token("of")]
-    OfKeyword,
+    OfKw,
 
-    // Let Expressions
+    // Let Expression
     #[token("let")]
-    LetKeyword,
+    LetKw,
     #[token("in")]
-    InKeyword,
+    InKw,
 
     // Infix Operator Declaration
     #[token("infix")]
-    InfixKeyword,
+    InfixKw,
     #[token("left")]
-    LeftKeyword,
+    LeftKw,
     #[token("right")]
-    RightKeyword,
+    RightKw,
     #[token("non")]
-    NonKeyword,
+    NonKw,
 
     // Module Declaration
     #[token("module")]
-    ModuleKeyword,
+    ModuleKw,
     #[token("import")]
-    ImportKeyword,
+    ImportKw,
     #[token("exposing")]
-    ExposingKeyword,
+    ExposingKw,
     #[token("as")]
-    AsKeyword,
+    AsKw,
     #[token("where")]
-    WhereKeyword,
+    WhereKw,
 
     // Type Declaration
     #[token("type")]
-    TypeKeyword,
+    TypeKw,
     #[token("alias")]
-    AliasKeyword,
+    AliasKw,
 
     // ------------------------------------------------------------------------
     // Operators
 
     // Type Specification Operator
     #[token(":")]
-    TypeOperator,
+    TypeOp,
 
     // ------------------------------------------------------------------------
     // Mathematical Operators
 
     // Addition Operator
     #[token("+")]
-    AddOperator,
+    AddOp,
     // Subtraction Operator
     #[token("-")]
-    SubOperator,
+    SubOp,
     // Multiplication Operator
     #[token("*")]
-    MulOperator,
+    MulOp,
     // Floating-point Division Operator
     #[token("/")]
-    FDivOperator,
+    FDivOp,
     // Integer Division Operator
     #[token("//")]
-    IDivOperator,
+    IDivOp,
     // Exponentiation Operator
     #[token("^")]
-    PowOperator,
-
-    // ------------------------------------------------------------------------
-    // Identifiers
-
-    // Identifiers
-    #[regex("[A-Za-z][A-Za-z0-9]+")]
-    Identifier,
+    PowOp,
 
     // ------------------------------------------------------------------------
     // Literals
 
-    // Numeric Literal
-    #[regex("[+-]?[0-9]+", priority = 2)]
-    NumericLiteral,
-    // Floating-point Literal
-    #[regex("[+-]?[0-9]+.[0-9]+", priority = 1)]
-    FloatingPointLiteral,
-
     // Character Literal
     #[regex("'[^']'")]
-    CharacterLiteral,
-
+    CharLit,
+    // Floating-point Literal
+    #[regex("[+-]?[0-9]+.[0-9]+", priority = 1)]
+    FloatLit,
+    // Integer Literal
+    #[regex("[+-]?[0-9]+", priority = 2)]
+    IntLit,
     // String Literal
-    #[regex("\"[^\"]*\"")]
-    StringLiteral,
+    #[regex(r#""(\\"|[^"])*""#)]
+    StrLit,
 
     // ------------------------------------------------------------------------
     // Miscellaneous
+
+    // Identifier
+    #[regex("[A-Za-z][A-Za-z0-9]+")]
+    Ident,
 
     // Whitespace
     #[regex(" +")]
     Whitespace,
 
-    // Errors
+    // Error
     #[error]
     Error,
 
@@ -159,28 +154,33 @@ mod tests {
     }
 
     #[test]
-    fn lex_identifier() {
-        check("identifier", SyntaxKind::Identifier);
-    }
-
-    #[test]
     fn lex_numeric_literal() {
-        check("123", SyntaxKind::NumericLiteral);
+        check("123", SyntaxKind::IntLit);
     }
 
     #[test]
     fn lex_floating_point_literal() {
-        check("123.456", SyntaxKind::FloatingPointLiteral);
+        check("123.456", SyntaxKind::FloatLit);
     }
 
     #[test]
     fn lex_character_literal() {
-        check("'a'", SyntaxKind::CharacterLiteral);
+        check("'a'", SyntaxKind::CharLit);
     }
 
     #[test]
     fn lex_string_literal() {
-        check("\"abc\"", SyntaxKind::StringLiteral);
+        check("\"abc\"", SyntaxKind::StrLit);
+    }
+
+    #[test]
+    fn lex_string_literal_with_escaped_double_quotes() {
+        check("\"a\\\"bc\"", SyntaxKind::StrLit);
+    }
+
+    #[test]
+    fn lex_identifier() {
+        check("identifier", SyntaxKind::Ident);
     }
 
     #[test]
