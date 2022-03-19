@@ -39,7 +39,7 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) {
 
     match p.peek() {
         Some(SyntaxKind::IntLit) | Some(SyntaxKind::Ident) => p.bump(),
-        Some(SyntaxKind::SubOp) => {
+        Some(SyntaxKind::Minus) => {
             let op = PrefixOp::Neg;
             let ((), right_binding_power) = op.binding_power();
 
@@ -49,16 +49,22 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) {
             expr_binding_power(p, right_binding_power);
             p.finish_node();
         }
+        Some(SyntaxKind::LParen) => {
+            p.bump();
+            expr_binding_power(p, 0);
+            assert_eq!(p.peek(), Some(SyntaxKind::RParen));
+            p.bump();
+        }
         _ => {}
     }
 
     loop {
         let op = match p.peek() {
-            Some(SyntaxKind::AddOp) => InfixOp::Add,
-            Some(SyntaxKind::SubOp) => InfixOp::Sub,
-            Some(SyntaxKind::MulOp) => InfixOp::Mul,
-            Some(SyntaxKind::FDivOp) => InfixOp::FDiv,
-            Some(SyntaxKind::IDivOp) => InfixOp::IDiv,
+            Some(SyntaxKind::Plus) => InfixOp::Add,
+            Some(SyntaxKind::Minus) => InfixOp::Sub,
+            Some(SyntaxKind::Star) => InfixOp::Mul,
+            Some(SyntaxKind::Slash) => InfixOp::FDiv,
+            Some(SyntaxKind::DoubleSlash) => InfixOp::IDiv,
             _ => return,
         };
 
@@ -111,7 +117,7 @@ mod tests {
                 Root@0..3
                   BinaryExpr@0..3
                     IntLit@0..1 "1"
-                    AddOp@1..2 "+"
+                    Plus@1..2 "+"
                     IntLit@2..3 "2"
             "#]],
         );
@@ -127,11 +133,11 @@ mod tests {
                     BinaryExpr@0..5
                       BinaryExpr@0..3
                         IntLit@0..1 "1"
-                        AddOp@1..2 "+"
+                        Plus@1..2 "+"
                         IntLit@2..3 "2"
-                      AddOp@3..4 "+"
+                      Plus@3..4 "+"
                       IntLit@4..5 "3"
-                    AddOp@5..6 "+"
+                    Plus@5..6 "+"
                     IntLit@6..7 "4"
             "#]],
         );
@@ -146,12 +152,12 @@ mod tests {
                   BinaryExpr@0..7
                     BinaryExpr@0..5
                       IntLit@0..1 "1"
-                      AddOp@1..2 "+"
+                      Plus@1..2 "+"
                       BinaryExpr@2..5
                         IntLit@2..3 "2"
-                        MulOp@3..4 "*"
+                        Star@3..4 "*"
                         IntLit@4..5 "3"
-                    SubOp@5..6 "-"
+                    Minus@5..6 "-"
                     IntLit@6..7 "4"
             "#]],
         );
@@ -164,7 +170,7 @@ mod tests {
             expect![[r#"
                 Root@0..3
                   PrefixExpr@0..3
-                    SubOp@0..1 "-"
+                    Minus@0..1 "-"
                     IntLit@1..3 "10"
             "#]],
         );
@@ -178,10 +184,52 @@ mod tests {
                 Root@0..6
                   BinaryExpr@0..6
                     PrefixExpr@0..3
-                      SubOp@0..1 "-"
+                      Minus@0..1 "-"
                       IntLit@1..3 "20"
-                    AddOp@3..4 "+"
+                    Plus@3..4 "+"
                     IntLit@4..6 "20"
+            "#]],
+        );
+    }
+
+    #[test]
+    fn parse_nested_parentheses() {
+        check(
+            "((((((10))))))",
+            expect![[r#"
+                Root@0..14
+                  LParen@0..1 "("
+                  LParen@1..2 "("
+                  LParen@2..3 "("
+                  LParen@3..4 "("
+                  LParen@4..5 "("
+                  LParen@5..6 "("
+                  IntLit@6..8 "10"
+                  RParen@8..9 ")"
+                  RParen@9..10 ")"
+                  RParen@10..11 ")"
+                  RParen@11..12 ")"
+                  RParen@12..13 ")"
+                  RParen@13..14 ")"
+            "#]],
+        );
+    }
+
+    #[test]
+    fn parentheses_affect_precedence() {
+        check(
+            "5*(2+1)",
+            expect![[r#"
+                Root@0..7
+                  BinaryExpr@0..7
+                    IntLit@0..1 "5"
+                    Star@1..2 "*"
+                    LParen@2..3 "("
+                    BinaryExpr@3..6
+                      IntLit@3..4 "2"
+                      Plus@4..5 "+"
+                      IntLit@5..6 "1"
+                    RParen@6..7 ")"
             "#]],
         );
     }

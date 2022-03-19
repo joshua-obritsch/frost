@@ -10,144 +10,144 @@ pub(crate) enum SyntaxKind {
 
     // If Expression
     #[token("if")]
-    IfKw,
+    If,
     #[token("then")]
-    ThenKw,
+    Then,
     #[token("else")]
-    ElseKw,
+    Else,
 
     // Case Expression
     #[token("case")]
-    CaseKw,
+    Case,
     #[token("of")]
-    OfKw,
+    Of,
 
     // Let Expression
     #[token("let")]
-    LetKw,
+    Let,
     #[token("in")]
-    InKw,
+    In,
 
     // Infix Operator Declaration
     #[token("infix")]
-    InfixKw,
+    Infix,
     #[token("left")]
-    LeftKw,
+    Left,
     #[token("right")]
-    RightKw,
+    Right,
     #[token("non")]
-    NonKw,
+    Non,
 
     // Module Declaration
     #[token("module")]
-    ModuleKw,
+    Module,
     #[token("import")]
-    ImportKw,
+    Import,
     #[token("exposing")]
-    ExposingKw,
+    Exposing,
     #[token("as")]
-    AsKw,
+    As,
     #[token("where")]
-    WhereKw,
+    Where,
 
     // Type Declaration
     #[token("type")]
-    TypeKw,
+    Type,
     #[token("alias")]
-    AliasKw,
+    Alias,
 
     // Catchall
     #[token("_")]
-    CatchallKw,
+    Catchall,
 
     // ------------------------------------------------------------------------
     // Delimiters and Separators
 
     // Open Bracket Delimiter
     #[token("[")]
-    OpenBracketDel,
+    LBracket,
 
     // Closed Bracket Delimiter
     #[token("]")]
-    ClosedBracketDel,
+    RBracket,
 
     // Open Curly Bracket Delimiter
     #[token("{")]
-    OpenBraceDel,
+    LBrace,
 
     // Closed Curly Bracket Delimiter
     #[token("}")]
-    ClosedBraceDel,
+    RBrace,
 
     // Open Parenthesis Delimiter
     #[token("(")]
-    OpenParenDel,
+    LParen,
 
     // Closed Parenthesis Delimiter
     #[token(")")]
-    ClosedParenDel,
+    RParen,
 
     // Comma Separator
     #[token(",")]
-    CommaSep,
+    Comma,
 
     // ------------------------------------------------------------------------
     // Operators
 
     // Expose All Operator
     #[token("..")]
-    AllOp,
+    DoubleDot,
 
     // Arrow Operator
     #[token("->")]
-    ArrowOp,
+    Arrow,
 
     // Assignment Operator
     #[token("=")]
-    AssignmentOp,
+    Equals,
 
     // Record Field Operator
     #[token(".")]
-    FieldOp,
+    Dot,
 
     // Lambda Operator
     #[token("\\")]
-    LambdaOp,
+    Backslash,
 
     // Type Specification Operator
     #[token(":")]
-    TypeOp,
+    Colon,
 
     // Record Update Operator
     #[token("|")]
-    UpdateOp,
+    Pipe,
 
     // ------------------------------------------------------------------------
     // Mathematical Operators
 
     // Addition Operator
     #[token("+")]
-    AddOp,
+    Plus,
 
     // Subtraction Operator
     #[token("-")]
-    SubOp,
+    Minus,
 
     // Multiplication Operator
     #[token("*")]
-    MulOp,
+    Star,
 
     // Floating-point Division Operator
     #[token("/")]
-    FDivOp,
+    Slash,
 
     // Integer Division Operator
     #[token("//")]
-    IDivOp,
+    DoubleSlash,
 
     // Exponentiation Operator
     #[token("^")]
-    PowOp,
+    Caret,
 
     // ------------------------------------------------------------------------
     // Comments
