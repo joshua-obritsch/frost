@@ -118,4 +118,44 @@ mod tests {
             "#]],
         );
     }
+
+    #[test]
+    fn parse_line_comment() {
+        check(
+            "-- hello!",
+            expect![[r#"
+                Root@0..9
+                  LineComment@0..9 "-- hello!"
+            "#]],
+        );
+    }
+
+    #[test]
+    fn parse_binary_expression_interspersed_with_comments() {
+        check(
+            "
+1
+  + 1 -- Add one
+  + 10 -- Add ten",
+            expect![[r#"
+                Root@0..37
+                  Whitespace@0..1 "\n"
+                  BinaryExpr@1..37
+                    BinaryExpr@1..22
+                      IntLit@1..2 "1"
+                      Whitespace@2..5 "\n  "
+                      Plus@5..6 "+"
+                      Whitespace@6..7 " "
+                      IntLit@7..8 "1"
+                      Whitespace@8..9 " "
+                      LineComment@9..19 "-- Add one"
+                      Whitespace@19..22 "\n  "
+                    Plus@22..23 "+"
+                    Whitespace@23..24 " "
+                    IntLit@24..26 "10"
+                    Whitespace@26..27 " "
+                    LineComment@27..37 "-- Add ten"
+            "#]],
+        );
+    }
 }

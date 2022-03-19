@@ -211,6 +211,15 @@ pub(crate) enum SyntaxKind {
     PrefixExpr,
 }
 
+impl SyntaxKind {
+    pub(crate) fn is_trivia(self) -> bool {
+        matches!(
+            self,
+            Self::Whitespace | Self::LineComment | Self::BlockComment,
+        )
+    }
+}
+
 pub(crate) struct Lexer<'a> {
     inner: logos::Lexer<'a, SyntaxKind>,
 }
@@ -327,7 +336,8 @@ mod tests {
     }
 
     #[test]
-    fn lex_spaces() {
+    fn lex_whitespace() {
         check("   ", SyntaxKind::Whitespace);
+        check("  \n ", SyntaxKind::Whitespace);
     }
 }
