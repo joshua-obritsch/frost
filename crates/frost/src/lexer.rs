@@ -4,7 +4,6 @@ use num_derive::{FromPrimitive, ToPrimitive};
 #[derive(
     Clone, Copy, Debug, Eq, FromPrimitive, Hash, Logos, Ord, PartialEq, PartialOrd, ToPrimitive,
 )]
-#[logos(subpattern dec = r"[0-9][0-9_]*")]
 pub(crate) enum SyntaxKind {
     // ------------------------------------------------------------------------
     // Keywords
@@ -165,14 +164,14 @@ pub(crate) enum SyntaxKind {
     // Literals
 
     // Integer Literal
-    #[regex(r#"[+-]?[0-9][0-9_]*([eE][+]?[0-9][0-9_]*)?"#)]
+    #[regex(r#"[0-9][0-9_]*([eE][+]?[0-9][0-9_]*)?"#)]
     #[regex(r#"0[bB]_*[01][01_]*"#)]
     #[regex(r#"0[oO]_*[0-7][0-7_]*"#)]
     #[regex(r#"0[xX]_*[a-fA-F0-9][a-fA-F0-9_]*"#)]
     IntLit,
 
     // Floating-point Literal
-    #[regex(r#"[+-]?[0-9][0-9_]*\.[0-9][0-9_]*([eE][+-]?[0-9][0-9_]*)?"#)]
+    #[regex(r#"[0-9][0-9_]*\.[0-9][0-9_]*([eE][+-]?[0-9][0-9_]*)?"#)]
     FloatLit,
 
     // Character Literal
@@ -204,6 +203,12 @@ pub(crate) enum SyntaxKind {
 
     // Root
     Root,
+
+    // Binary Expr
+    BinaryExpr,
+
+    // Prefix Expr
+    PrefixExpr,
 }
 
 pub(crate) struct Lexer<'a> {
@@ -311,6 +316,7 @@ mod tests {
 
     #[test]
     fn lex_identifier() {
+        check("a", SyntaxKind::Ident);
         check("identifier", SyntaxKind::Ident);
     }
 
