@@ -2,37 +2,34 @@ mod event;
 mod expr;
 mod sink;
 
-use crate::lexer::{Lexer, SyntaxKind};
+use crate::lexer::{Lexeme, Lexer, SyntaxKind};
 use crate::syntax::SyntaxNode;
 use event::Event;
 use expr::expr;
 use rowan::GreenNode;
 use sink::Sink;
-use std::iter::Peekable;
 
-pub struct Parser<'a> {
+struct Parser<'l, 'input> {
+    cursor: usize,
     events: Vec<Event>,
-    lexer: Peekable<Lexer<'a>>,
+    lexemes: &'l [Lexeme<'input>],
 }
 
-impl<'a> Parser<'a> {
-    pub fn new(input: &'a str) -> Self {
+impl<'l, 'input> Parser<'l, 'input> {
+    fn new(lexemes: &'l [Lexeme<'input>]) -> Self {
         Self {
+            cursor: 0,
             events: Vec::new(),
-            lexer: Lexer::new(input).peekable(),
+            lexemes,
         }
     }
 
-    pub fn parse(mut self) -> Parse {
+    fn parse(mut self) -> Vec<Event> {
         self.start_node(SyntaxKind::Root);
         expr(&mut self);
         self.finish_node();
 
-        let sink = Sink::new(self.events);
-
-        Parse {
-            green_node: sink.finish(),
-        }
+        self.events
     }
 
     fn start_node(&mut self, kind: SyntaxKind) {
@@ -48,8 +45,11 @@ impl<'a> Parser<'a> {
     }
 
     fn bump(&mut self) {
-        let (kind, text) = self.lexer.next().unwrap();
+        self.eat_whitespace();
 
+        let Lexeme { kind, text } = self.lexemes[self.cursor];
+
+        self.cursor += 1;
         self.events.push(Event::AddToken {
             kind,
             text: text.into(),
@@ -61,7 +61,21 @@ impl<'a> Parser<'a> {
     }
 
     fn peek(&mut self) -> Option<SyntaxKind> {
-        self.lexer.peek().map(|(kind, _)| *kind)
+        self.eat_whitespace();
+
+        self.peek_raw()
+    }
+
+    fn eat_whitespace(&mut self) {
+        while self.peek_raw() == Some(SyntaxKind::Whitespace) {
+            self.cursor += 1;
+        }
+    }
+
+    fn peek_raw(&self) -> Option<SyntaxKind> {
+        self.lexemes
+            .get(self.cursor)
+            .map(|Lexeme { kind, .. }| *kind)
     }
 }
 
@@ -78,9 +92,20 @@ impl Parse {
     }
 }
 
+pub fn parse(input: &str) -> Parse {
+    let lexemes: Vec<_> = Lexer::new(input).collect();
+    let parser = Parser::new(&lexemes);
+    let events = parser.parse();
+    let sink = Sink::new(&lexemes, events);
+
+    Parse {
+        green_node: sink.finish(),
+    }
+}
+
 #[cfg(test)]
 fn check(input: &str, expected_tree: expect_test::Expect) {
-    let parse = Parser::new(input).parse();
+    let parse = parse(input);
 
     expected_tree.assert_eq(&parse.debug_tree());
 }
@@ -96,6 +121,17 @@ mod tests {
             "",
             expect![[r#"
                 Root@0..0
+            "#]],
+        );
+    }
+
+    #[test]
+    fn parse_whitespace() {
+        check(
+            "   ",
+            expect![[r#"
+                Root@0..3
+                  Whitespace@0..3 "   "
             "#]],
         );
     }
