@@ -1,12 +1,8 @@
 use crate::lexer::SyntaxKind;
-use smol_str::SmolStr;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Event {
-    AddToken {
-        kind: SyntaxKind,
-        text: SmolStr,
-    },
+    AddToken,
     FinishNode,
     Placeholder,
     StartNode {

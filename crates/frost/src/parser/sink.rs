@@ -1,8 +1,7 @@
 use super::event::Event;
-use crate::lexer::{SyntaxKind, Token};
+use crate::lexer::Token;
 use crate::syntax::FrostLanguage;
 use rowan::{GreenNode, GreenNodeBuilder, Language};
-use smol_str::SmolStr;
 use std::mem;
 
 pub(super) struct Sink<'t, 'input> {
@@ -25,7 +24,7 @@ impl<'t, 'input> Sink<'t, 'input> {
     pub(super) fn finish(mut self) -> GreenNode {
         for idx in 0..self.events.len() {
             match mem::replace(&mut self.events[idx], Event::Placeholder) {
-                Event::AddToken { kind, text } => self.token(kind, text),
+                Event::AddToken => self.token(),
                 Event::FinishNode => self.builder.finish_node(),
                 Event::Placeholder => {}
                 Event::StartNode {
@@ -71,12 +70,15 @@ impl<'t, 'input> Sink<'t, 'input> {
                 break;
             }
 
-            self.token(token.kind, token.text.into());
+            self.token();
         }
     }
 
-    fn token(&mut self, kind: SyntaxKind, text: SmolStr) {
-        self.builder.token(FrostLanguage::kind_to_raw(kind), &text);
+    fn token(&mut self) {
+        let Token { kind, text } = self.tokens[self.cursor];
+
+        self.builder
+            .token(FrostLanguage::kind_to_raw(kind), text.into());
         self.cursor += 1;
     }
 }
