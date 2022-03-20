@@ -1,4 +1,4 @@
-use crate::lexer::SyntaxKind;
+use crate::syntax::SyntaxKind;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Event {

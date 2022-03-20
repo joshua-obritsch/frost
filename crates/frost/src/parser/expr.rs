@@ -1,6 +1,6 @@
 use super::marker::CompletedMarker;
 use super::Parser;
-use crate::lexer::SyntaxKind;
+use crate::syntax::SyntaxKind;
 
 enum InfixOp {
     Add,

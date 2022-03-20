@@ -54,6 +54,7 @@ version = "0.1.0"
 dependencies = [
  "drop_bomb",
  "expect-test",
+ "lexer",
  "num-derive",
  "num-traits",
  "rowan",
