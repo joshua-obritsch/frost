@@ -56,69 +56,66 @@ pub(crate) enum SyntaxKind {
     #[token("alias")]
     Alias,
 
-    // Catchall
-    #[token("_")]
-    Catchall,
-
     // ------------------------------------------------------------------------
-    // Delimiters and Separators
+    // Symbols
 
-    // Open Bracket Delimiter
+    // Underscore
+    #[token("_")]
+    Underscore,
+
+    // Open Square Bracket
     #[token("[")]
     LBracket,
 
-    // Closed Bracket Delimiter
+    // Closed Square Bracket
     #[token("]")]
     RBracket,
 
-    // Open Curly Bracket Delimiter
+    // Open Curly Bracket
     #[token("{")]
     LBrace,
 
-    // Closed Curly Bracket Delimiter
+    // Closed Curly Bracket
     #[token("}")]
     RBrace,
 
-    // Open Parenthesis Delimiter
+    // Open Parenthesis
     #[token("(")]
     LParen,
 
-    // Closed Parenthesis Delimiter
+    // Closed Parenthesis
     #[token(")")]
     RParen,
 
-    // Comma Separator
+    // Comma
     #[token(",")]
     Comma,
 
-    // ------------------------------------------------------------------------
-    // Operators
-
-    // Expose All Operator
+    // Double Dot
     #[token("..")]
     DoubleDot,
 
-    // Arrow Operator
+    // Arrow
     #[token("->")]
     Arrow,
 
-    // Assignment Operator
+    // Equals
     #[token("=")]
     Equals,
 
-    // Record Field Operator
+    // Dot
     #[token(".")]
     Dot,
 
-    // Lambda Operator
+    // Backslash
     #[token("\\")]
     Backslash,
 
-    // Type Specification Operator
+    // Colon
     #[token(":")]
     Colon,
 
-    // Record Update Operator
+    // Vertical Pipe
     #[token("|")]
     Pipe,
 
@@ -152,12 +149,12 @@ pub(crate) enum SyntaxKind {
     // ------------------------------------------------------------------------
     // Comments
 
-    // Single-line Comment
+    // Line Comment
     #[regex(r#"\-\-[^\n]*"#)]
     LineComment,
 
-    // Multi-line comment
-    #[regex(r"\{\-([^-]|\-*[^-}])*\-+\}")]
+    // Block comment
+    #[token("{-", block_comment)]
     BlockComment,
 
     // ------------------------------------------------------------------------
@@ -197,7 +194,6 @@ pub(crate) enum SyntaxKind {
     Whitespace,
 
     // Error
-    #[regex(r"\{\-([^-]|\-+[^-}])*\-?")]
     #[error]
     Error,
 
@@ -249,6 +245,33 @@ pub(crate) struct Lexeme<'a> {
     pub(crate) text: &'a str,
 }
 
+fn block_comment(lex: &mut logos::Lexer<SyntaxKind>) -> Option<()> {
+    let mut counter = 1;
+
+    while counter > 0 {
+        let open = lex.remainder().find("{-");
+        let closed = lex.remainder().find("-}")?;
+
+        match open {
+            Some(open) => {
+                if open < closed {
+                    lex.bump(open + 2);
+                    counter += 1;
+                } else {
+                    lex.bump(closed + 2);
+                    counter -= 1;
+                }
+            }
+            None => {
+                lex.bump(closed + 2);
+                counter -= 1;
+            }
+        }
+    }
+
+    Some(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,7 +291,7 @@ mod tests {
     fn lex_block_comment() {
         check(
             r#"{- a multi-line comment
-                  cannot be nested
+                  {- can be nested -}
                -}"#,
             SyntaxKind::BlockComment,
         );
