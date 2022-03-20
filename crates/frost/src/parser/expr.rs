@@ -35,28 +35,46 @@ pub(super) fn expr(p: &mut Parser) {
 }
 
 fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) {
-    let checkpoint = p.checkpoint();
+    let mut lhs = match p.peek() {
+        Some(SyntaxKind::IntLit)
+        | Some(SyntaxKind::FloatLit)
+        | Some(SyntaxKind::CharLit)
+        | Some(SyntaxKind::StrLit) => {
+            let m = p.start();
 
-    match p.peek() {
-        Some(SyntaxKind::IntLit) | Some(SyntaxKind::Ident) => p.bump(),
+            p.bump();
+
+            m.complete(p, SyntaxKind::Literal)
+        }
+        Some(SyntaxKind::Ident) => {
+            let m = p.start();
+
+            p.bump();
+
+            m.complete(p, SyntaxKind::VariableRef)
+        }
         Some(SyntaxKind::Minus) => {
+            let m = p.start();
             let op = PrefixOp::Neg;
             let ((), right_binding_power) = op.binding_power();
 
             p.bump();
-
-            p.start_node_at(checkpoint, SyntaxKind::PrefixExpr);
             expr_binding_power(p, right_binding_power);
-            p.finish_node();
+
+            m.complete(p, SyntaxKind::PrefixExpr)
         }
         Some(SyntaxKind::LParen) => {
+            let m = p.start();
+
             p.bump();
             expr_binding_power(p, 0);
             assert_eq!(p.peek(), Some(SyntaxKind::RParen));
             p.bump();
+
+            m.complete(p, SyntaxKind::ParenExpr)
         }
-        _ => {}
-    }
+        _ => return,
+    };
 
     loop {
         let op = match p.peek() {
@@ -76,9 +94,10 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) {
 
         p.bump();
 
-        p.start_node_at(checkpoint, SyntaxKind::BinaryExpr);
+        let m = lhs.precede(p);
+
         expr_binding_power(p, right_binding_power);
-        p.finish_node();
+        lhs = m.complete(p, SyntaxKind::BinaryExpr);
     }
 }
 
@@ -93,7 +112,8 @@ mod tests {
             "123",
             expect![[r#"
                 Root@0..3
-                  IntLit@0..3 "123"
+                  Literal@0..3
+                    IntLit@0..3 "123"
             "#]],
         );
     }
@@ -104,7 +124,8 @@ mod tests {
             "counter",
             expect![[r#"
                 Root@0..7
-                  Ident@0..7 "counter"
+                  VariableRef@0..7
+                    Ident@0..7 "counter"
             "#]],
         );
     }
@@ -116,9 +137,11 @@ mod tests {
             expect![[r#"
                 Root@0..3
                   BinaryExpr@0..3
-                    IntLit@0..1 "1"
+                    Literal@0..1
+                      IntLit@0..1 "1"
                     Plus@1..2 "+"
-                    IntLit@2..3 "2"
+                    Literal@2..3
+                      IntLit@2..3 "2"
             "#]],
         );
     }
@@ -132,13 +155,17 @@ mod tests {
                   BinaryExpr@0..7
                     BinaryExpr@0..5
                       BinaryExpr@0..3
-                        IntLit@0..1 "1"
+                        Literal@0..1
+                          IntLit@0..1 "1"
                         Plus@1..2 "+"
-                        IntLit@2..3 "2"
+                        Literal@2..3
+                          IntLit@2..3 "2"
                       Plus@3..4 "+"
-                      IntLit@4..5 "3"
+                      Literal@4..5
+                        IntLit@4..5 "3"
                     Plus@5..6 "+"
-                    IntLit@6..7 "4"
+                    Literal@6..7
+                      IntLit@6..7 "4"
             "#]],
         );
     }
@@ -151,14 +178,18 @@ mod tests {
                 Root@0..7
                   BinaryExpr@0..7
                     BinaryExpr@0..5
-                      IntLit@0..1 "1"
+                      Literal@0..1
+                        IntLit@0..1 "1"
                       Plus@1..2 "+"
                       BinaryExpr@2..5
-                        IntLit@2..3 "2"
+                        Literal@2..3
+                          IntLit@2..3 "2"
                         Star@3..4 "*"
-                        IntLit@4..5 "3"
+                        Literal@4..5
+                          IntLit@4..5 "3"
                     Minus@5..6 "-"
-                    IntLit@6..7 "4"
+                    Literal@6..7
+                      IntLit@6..7 "4"
             "#]],
         );
     }
@@ -171,7 +202,8 @@ mod tests {
                 Root@0..3
                   PrefixExpr@0..3
                     Minus@0..1 "-"
-                    IntLit@1..3 "10"
+                    Literal@1..3
+                      IntLit@1..3 "10"
             "#]],
         );
     }
@@ -185,9 +217,11 @@ mod tests {
                   BinaryExpr@0..6
                     PrefixExpr@0..3
                       Minus@0..1 "-"
-                      IntLit@1..3 "20"
+                      Literal@1..3
+                        IntLit@1..3 "20"
                     Plus@3..4 "+"
-                    IntLit@4..6 "20"
+                    Literal@4..6
+                      IntLit@4..6 "20"
             "#]],
         );
     }
@@ -198,19 +232,26 @@ mod tests {
             "((((((10))))))",
             expect![[r#"
                 Root@0..14
-                  LParen@0..1 "("
-                  LParen@1..2 "("
-                  LParen@2..3 "("
-                  LParen@3..4 "("
-                  LParen@4..5 "("
-                  LParen@5..6 "("
-                  IntLit@6..8 "10"
-                  RParen@8..9 ")"
-                  RParen@9..10 ")"
-                  RParen@10..11 ")"
-                  RParen@11..12 ")"
-                  RParen@12..13 ")"
-                  RParen@13..14 ")"
+                  ParenExpr@0..14
+                    LParen@0..1 "("
+                    ParenExpr@1..13
+                      LParen@1..2 "("
+                      ParenExpr@2..12
+                        LParen@2..3 "("
+                        ParenExpr@3..11
+                          LParen@3..4 "("
+                          ParenExpr@4..10
+                            LParen@4..5 "("
+                            ParenExpr@5..9
+                              LParen@5..6 "("
+                              Literal@6..8
+                                IntLit@6..8 "10"
+                              RParen@8..9 ")"
+                            RParen@9..10 ")"
+                          RParen@10..11 ")"
+                        RParen@11..12 ")"
+                      RParen@12..13 ")"
+                    RParen@13..14 ")"
             "#]],
         );
     }
@@ -222,14 +263,18 @@ mod tests {
             expect![[r#"
                 Root@0..7
                   BinaryExpr@0..7
-                    IntLit@0..1 "5"
+                    Literal@0..1
+                      IntLit@0..1 "5"
                     Star@1..2 "*"
-                    LParen@2..3 "("
-                    BinaryExpr@3..6
-                      IntLit@3..4 "2"
-                      Plus@4..5 "+"
-                      IntLit@5..6 "1"
-                    RParen@6..7 ")"
+                    ParenExpr@2..7
+                      LParen@2..3 "("
+                      BinaryExpr@3..6
+                        Literal@3..4
+                          IntLit@3..4 "2"
+                        Plus@4..5 "+"
+                        Literal@5..6
+                          IntLit@5..6 "1"
+                      RParen@6..7 ")"
             "#]],
         );
     }
@@ -241,7 +286,8 @@ mod tests {
             expect![[r#"
                 Root@0..7
                   Whitespace@0..3 "   "
-                  IntLit@3..7 "9876"
+                  Literal@3..7
+                    IntLit@3..7 "9876"
             "#]],
         );
     }
@@ -252,8 +298,9 @@ mod tests {
             "999   ",
             expect![[r#"
                 Root@0..6
-                  IntLit@0..3 "999"
-                  Whitespace@3..6 "   "
+                  Literal@0..6
+                    IntLit@0..3 "999"
+                    Whitespace@3..6 "   "
             "#]],
         );
     }
@@ -265,8 +312,9 @@ mod tests {
             expect![[r#"
                 Root@0..9
                   Whitespace@0..1 " "
-                  IntLit@1..4 "123"
-                  Whitespace@4..9 "     "
+                  Literal@1..9
+                    IntLit@1..4 "123"
+                    Whitespace@4..9 "     "
             "#]],
         );
     }
@@ -279,16 +327,19 @@ mod tests {
                 Root@0..12
                   Whitespace@0..1 " "
                   BinaryExpr@1..12
-                    IntLit@1..2 "1"
-                    Whitespace@2..3 " "
+                    Literal@1..3
+                      IntLit@1..2 "1"
+                      Whitespace@2..3 " "
                     Plus@3..4 "+"
                     Whitespace@4..7 "   "
                     BinaryExpr@7..12
-                      IntLit@7..8 "2"
+                      Literal@7..8
+                        IntLit@7..8 "2"
                       Star@8..9 "*"
                       Whitespace@9..10 " "
-                      IntLit@10..11 "3"
-                      Whitespace@11..12 " "
+                      Literal@10..12
+                        IntLit@10..11 "3"
+                        Whitespace@11..12 " "
             "#]],
         );
     }

@@ -1,5 +1,6 @@
 mod event;
 mod expr;
+mod marker;
 mod sink;
 mod source;
 
@@ -7,6 +8,7 @@ use crate::lexer::{Lexeme, Lexer, SyntaxKind};
 use crate::syntax::SyntaxNode;
 use event::Event;
 use expr::expr;
+use marker::Marker;
 use rowan::GreenNode;
 use sink::Sink;
 use source::Source;
@@ -25,23 +27,19 @@ impl<'l, 'input> Parser<'l, 'input> {
     }
 
     fn parse(mut self) -> Vec<Event> {
-        self.start_node(SyntaxKind::Root);
+        let m = self.start();
         expr(&mut self);
-        self.finish_node();
+        m.complete(&mut self, SyntaxKind::Root);
 
         self.events
     }
 
-    fn start_node(&mut self, kind: SyntaxKind) {
-        self.events.push(Event::StartNode { kind });
-    }
+    fn start(&mut self) -> Marker {
+        let pos = self.events.len();
 
-    fn start_node_at(&mut self, checkpoint: usize, kind: SyntaxKind) {
-        self.events.push(Event::StartNodeAt { kind, checkpoint });
-    }
+        self.events.push(Event::Placeholder);
 
-    fn finish_node(&mut self) {
-        self.events.push(Event::FinishNode);
+        Marker::new(pos)
     }
 
     fn bump(&mut self) {
@@ -51,10 +49,6 @@ impl<'l, 'input> Parser<'l, 'input> {
             kind: *kind,
             text: (*text).into(),
         });
-    }
-
-    fn checkpoint(&self) -> usize {
-        self.events.len()
     }
 
     fn peek(&mut self) -> Option<SyntaxKind> {
@@ -142,19 +136,22 @@ mod tests {
                   Whitespace@0..1 "\n"
                   BinaryExpr@1..37
                     BinaryExpr@1..22
-                      IntLit@1..2 "1"
-                      Whitespace@2..5 "\n  "
+                      Literal@1..5
+                        IntLit@1..2 "1"
+                        Whitespace@2..5 "\n  "
                       Plus@5..6 "+"
                       Whitespace@6..7 " "
-                      IntLit@7..8 "1"
-                      Whitespace@8..9 " "
-                      LineComment@9..19 "-- Add one"
-                      Whitespace@19..22 "\n  "
+                      Literal@7..22
+                        IntLit@7..8 "1"
+                        Whitespace@8..9 " "
+                        LineComment@9..19 "-- Add one"
+                        Whitespace@19..22 "\n  "
                     Plus@22..23 "+"
                     Whitespace@23..24 " "
-                    IntLit@24..26 "10"
-                    Whitespace@26..27 " "
-                    LineComment@27..37 "-- Add ten"
+                    Literal@24..37
+                      IntLit@24..26 "10"
+                      Whitespace@26..27 " "
+                      LineComment@27..37 "-- Add ten"
             "#]],
         );
     }

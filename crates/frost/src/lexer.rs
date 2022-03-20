@@ -200,11 +200,20 @@ pub(crate) enum SyntaxKind {
     // Root
     Root,
 
-    // Binary Expr
+    // Binary Expression
     BinaryExpr,
 
-    // Prefix Expr
+    // Prefix Expression
     PrefixExpr,
+
+    // Parentheses Expression
+    ParenExpr,
+
+    // Variable Reference
+    VariableRef,
+
+    // Literal
+    Literal,
 }
 
 impl SyntaxKind {

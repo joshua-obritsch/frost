@@ -1,10 +1,16 @@
 use crate::lexer::SyntaxKind;
 use smol_str::SmolStr;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) enum Event {
-    StartNode { kind: SyntaxKind },
-    StartNodeAt { checkpoint: usize, kind: SyntaxKind },
-    AddToken { kind: SyntaxKind, text: SmolStr },
+    AddToken {
+        kind: SyntaxKind,
+        text: SmolStr,
+    },
     FinishNode,
+    Placeholder,
+    StartNode {
+        forward_parent: Option<usize>,
+        kind: SyntaxKind,
+    },
 }
