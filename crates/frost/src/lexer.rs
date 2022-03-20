@@ -200,8 +200,8 @@ pub(crate) enum SyntaxKind {
     // Root
     Root,
 
-    // Binary Expression
-    BinaryExpr,
+    // Infix Expression
+    InfixExpr,
 
     // Prefix Expression
     PrefixExpr,
