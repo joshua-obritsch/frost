@@ -54,7 +54,6 @@ version = "0.1.0"
 dependencies = [
  "drop_bomb",
  "expect-test",
- "logos",
  "num-derive",
  "num-traits",
  "rowan",
@@ -66,6 +65,15 @@ name = "hashbrown"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c21d40587b92fa6a6c6e3c1bdbf87d75511db5672f9c93175574b3a00df1758"
+
+[[package]]
+name = "lexer"
+version = "0.1.0"
+dependencies = [
+ "logos",
+ "num-derive",
+ "num-traits",
+]
 
 [[package]]
 name = "logos"

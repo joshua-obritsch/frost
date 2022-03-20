@@ -4,7 +4,7 @@ use num_derive::{FromPrimitive, ToPrimitive};
 #[derive(
     Clone, Copy, Debug, Eq, FromPrimitive, Hash, Logos, Ord, PartialEq, PartialOrd, ToPrimitive,
 )]
-pub(crate) enum SyntaxKind {
+pub enum TokenKind {
     // ------------------------------------------------------------------------
     // Keywords
 
@@ -216,45 +216,7 @@ pub(crate) enum SyntaxKind {
     Literal,
 }
 
-impl SyntaxKind {
-    pub(crate) fn is_trivia(self) -> bool {
-        matches!(
-            self,
-            Self::Whitespace | Self::LineComment | Self::BlockComment,
-        )
-    }
-}
-
-pub(crate) struct Lexer<'a> {
-    inner: logos::Lexer<'a, SyntaxKind>,
-}
-
-impl<'a> Lexer<'a> {
-    pub(crate) fn new(input: &'a str) -> Self {
-        Self {
-            inner: SyntaxKind::lexer(input),
-        }
-    }
-}
-
-impl<'a> Iterator for Lexer<'a> {
-    type Item = Token<'a>;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        let kind = self.inner.next()?;
-        let text = self.inner.slice();
-
-        Some(Self::Item { kind, text })
-    }
-}
-
-#[derive(Debug, PartialEq)]
-pub(crate) struct Token<'a> {
-    pub(crate) kind: SyntaxKind,
-    pub(crate) text: &'a str,
-}
-
-fn block_comment(lex: &mut logos::Lexer<SyntaxKind>) -> Option<()> {
+fn block_comment(lex: &mut logos::Lexer<TokenKind>) -> Option<()> {
     let mut counter = 1;
 
     while counter > 0 {
@@ -284,8 +246,9 @@ fn block_comment(lex: &mut logos::Lexer<SyntaxKind>) -> Option<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Lexer, Token};
 
-    fn check(input: &str, kind: SyntaxKind) {
+    fn check(input: &str, kind: TokenKind) {
         let mut lexer = Lexer::new(input);
 
         assert_eq!(lexer.next(), Some(Token { kind, text: input }));
@@ -293,7 +256,7 @@ mod tests {
 
     #[test]
     fn lex_line_comment() {
-        check("-- a single-line comment", SyntaxKind::LineComment);
+        check("-- a single-line comment", TokenKind::LineComment);
     }
 
     #[test]
@@ -302,74 +265,74 @@ mod tests {
             r#"{- a multi-line comment
                   {- can be nested -}
                -}"#,
-            SyntaxKind::BlockComment,
+            TokenKind::BlockComment,
         );
     }
 
     #[test]
     fn lex_integer_literal() {
-        check("0", SyntaxKind::IntLit);
-        check("42", SyntaxKind::IntLit);
-        check("9000", SyntaxKind::IntLit);
-        check("12_000", SyntaxKind::IntLit);
-        check("5e3", SyntaxKind::IntLit);
-        check("235e+12", SyntaxKind::IntLit);
-        check("0b10101010", SyntaxKind::IntLit);
-        check("0b_0101_0101", SyntaxKind::IntLit);
-        check("0o537", SyntaxKind::IntLit);
-        check("0o_265_103", SyntaxKind::IntLit);
-        check("0xFF", SyntaxKind::IntLit);
-        check("0x00_0A", SyntaxKind::IntLit);
+        check("0", TokenKind::IntLit);
+        check("42", TokenKind::IntLit);
+        check("9000", TokenKind::IntLit);
+        check("12_000", TokenKind::IntLit);
+        check("5e3", TokenKind::IntLit);
+        check("235e+12", TokenKind::IntLit);
+        check("0b10101010", TokenKind::IntLit);
+        check("0b_0101_0101", TokenKind::IntLit);
+        check("0o537", TokenKind::IntLit);
+        check("0o_265_103", TokenKind::IntLit);
+        check("0xFF", TokenKind::IntLit);
+        check("0x00_0A", TokenKind::IntLit);
     }
 
     #[test]
     fn lex_floating_point_literal() {
-        check("3.14", SyntaxKind::FloatLit);
-        check("0.123_456", SyntaxKind::FloatLit);
-        check("6.022e23", SyntaxKind::FloatLit);
-        check("6.022e+23", SyntaxKind::FloatLit);
-        check("1.602e-19", SyntaxKind::FloatLit);
+        check("3.14", TokenKind::FloatLit);
+        check("0.123_456", TokenKind::FloatLit);
+        check("6.022e23", TokenKind::FloatLit);
+        check("6.022e+23", TokenKind::FloatLit);
+        check("1.602e-19", TokenKind::FloatLit);
     }
 
     #[test]
     fn lex_character_literal() {
-        check(r#"'a'"#, SyntaxKind::CharLit);
-        check(r#"'0'"#, SyntaxKind::CharLit);
-        check(r#"'Z'"#, SyntaxKind::CharLit);
-        check(r#"'"'"#, SyntaxKind::CharLit);
-        check(r#"'Σ'"#, SyntaxKind::CharLit);
-        check(r#"'🙈'"#, SyntaxKind::CharLit);
-        check(r#"'\t'"#, SyntaxKind::CharLit);
-        check(r#"'\"'"#, SyntaxKind::CharLit);
-        check(r#"'\''"#, SyntaxKind::CharLit);
-        check(r#"'\u{1F648}'"#, SyntaxKind::CharLit);
+        check(r#"'a'"#, TokenKind::CharLit);
+        check(r#"'0'"#, TokenKind::CharLit);
+        check(r#"'Z'"#, TokenKind::CharLit);
+        check(r#"'"'"#, TokenKind::CharLit);
+        check(r#"'Σ'"#, TokenKind::CharLit);
+        check(r#"'🙈'"#, TokenKind::CharLit);
+        check(r#"'\t'"#, TokenKind::CharLit);
+        check(r#"'\"'"#, TokenKind::CharLit);
+        check(r#"'\''"#, TokenKind::CharLit);
+        check(r#"'\u{1F648}'"#, TokenKind::CharLit);
     }
 
     #[test]
     fn lex_string_literal() {
-        check(r#""Hello!""#, SyntaxKind::StrLit);
-        check(r#""How are you?""#, SyntaxKind::StrLit);
-        check(r#""🙈🙉🙊""#, SyntaxKind::StrLit);
-        check(r#""this\n\t\"that\"""#, SyntaxKind::StrLit);
-        check(r#""\u{1F648}\u{1F649}\u{1F64A}""#, SyntaxKind::StrLit);
+        check(r#""Hello!""#, TokenKind::StrLit);
+        check(r#""How are you?""#, TokenKind::StrLit);
+        check(r#""🙈🙉🙊""#, TokenKind::StrLit);
+        check(r#""this\n\t\"that\"""#, TokenKind::StrLit);
+        check(r#""\u{1F648}\u{1F649}\u{1F64A}""#, TokenKind::StrLit);
         check(
             r#""""Triple double quotes let you
                create "multiline strings" which
                can have unescaped quotes and newlines.
                """"#,
-            SyntaxKind::StrLit,
+            TokenKind::StrLit,
         );
     }
 
     #[test]
     fn lex_identifier() {
-        check("a", SyntaxKind::Ident);
-        check("identifier", SyntaxKind::Ident);
+        check("a", TokenKind::Ident);
+        check("identifier", TokenKind::Ident);
     }
 
     #[test]
     fn lex_whitespace() {
-        check("   ", SyntaxKind::Whitespace);
-        check("  \n ", SyntaxKind::Whitespace);
+        check("   ", TokenKind::Whitespace);
+        check("  \n ", TokenKind::Whitespace);
     }
 }
