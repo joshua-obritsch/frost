@@ -1,3 +1,4 @@
+use super::marker::CompletedMarker;
 use super::Parser;
 use crate::lexer::SyntaxKind;
 
@@ -35,45 +36,10 @@ pub(super) fn expr(p: &mut Parser) {
 }
 
 fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) {
-    let mut lhs = match p.peek() {
-        Some(SyntaxKind::IntLit)
-        | Some(SyntaxKind::FloatLit)
-        | Some(SyntaxKind::CharLit)
-        | Some(SyntaxKind::StrLit) => {
-            let m = p.start();
-
-            p.bump();
-
-            m.complete(p, SyntaxKind::Literal)
-        }
-        Some(SyntaxKind::Ident) => {
-            let m = p.start();
-
-            p.bump();
-
-            m.complete(p, SyntaxKind::VariableRef)
-        }
-        Some(SyntaxKind::Minus) => {
-            let m = p.start();
-            let op = PrefixOp::Neg;
-            let ((), right_binding_power) = op.binding_power();
-
-            p.bump();
-            expr_binding_power(p, right_binding_power);
-
-            m.complete(p, SyntaxKind::PrefixExpr)
-        }
-        Some(SyntaxKind::LParen) => {
-            let m = p.start();
-
-            p.bump();
-            expr_binding_power(p, 0);
-            assert_eq!(p.peek(), Some(SyntaxKind::RParen));
-            p.bump();
-
-            m.complete(p, SyntaxKind::ParenExpr)
-        }
-        _ => return,
+    let mut lhs = if let Some(lhs) = lhs(p) {
+        lhs
+    } else {
+        return;
     };
 
     loop {
@@ -99,6 +65,73 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) {
         expr_binding_power(p, right_binding_power);
         lhs = m.complete(p, SyntaxKind::BinaryExpr);
     }
+}
+
+fn lhs(p: &mut Parser) -> Option<CompletedMarker> {
+    let cm = match p.peek() {
+        Some(SyntaxKind::IntLit)
+        | Some(SyntaxKind::FloatLit)
+        | Some(SyntaxKind::CharLit)
+        | Some(SyntaxKind::StrLit) => literal(p),
+        Some(SyntaxKind::Ident) => variable_ref(p),
+        Some(SyntaxKind::Minus) => prefix_expr(p),
+        Some(SyntaxKind::LParen) => paren_expr(p),
+        _ => return None,
+    };
+
+    Some(cm)
+}
+
+fn literal(p: &mut Parser) -> CompletedMarker {
+    matches!(
+        p.peek(),
+        Some(SyntaxKind::IntLit)
+            | Some(SyntaxKind::FloatLit)
+            | Some(SyntaxKind::CharLit)
+            | Some(SyntaxKind::StrLit),
+    );
+
+    let m = p.start();
+
+    p.bump();
+
+    m.complete(p, SyntaxKind::Literal)
+}
+
+fn variable_ref(p: &mut Parser) -> CompletedMarker {
+    assert!(p.at(SyntaxKind::Ident));
+
+    let m = p.start();
+
+    p.bump();
+
+    m.complete(p, SyntaxKind::VariableRef)
+}
+
+fn prefix_expr(p: &mut Parser) -> CompletedMarker {
+    assert!(p.at(SyntaxKind::Minus));
+
+    let m = p.start();
+    let op = PrefixOp::Neg;
+    let ((), right_binding_power) = op.binding_power();
+
+    p.bump();
+    expr_binding_power(p, right_binding_power);
+
+    m.complete(p, SyntaxKind::PrefixExpr)
+}
+
+fn paren_expr(p: &mut Parser) -> CompletedMarker {
+    assert!(p.at(SyntaxKind::LParen));
+
+    let m = p.start();
+
+    p.bump();
+    expr_binding_power(p, 0);
+    assert!(p.at(SyntaxKind::RParen));
+    p.bump();
+
+    m.complete(p, SyntaxKind::ParenExpr)
 }
 
 #[cfg(test)]
