@@ -4,8 +4,8 @@ mod parser;
 mod sink;
 mod source;
 
+use crate::parser::Parser;
 use lexer::Lexer;
-use parser::Parser;
 use rowan::GreenNode;
 use sink::Sink;
 use source::Source;
