@@ -1,7 +1,7 @@
 use syntax::SyntaxKind;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) enum Event {
+pub(crate) enum Event {
     AddToken,
     FinishNode,
     Placeholder,

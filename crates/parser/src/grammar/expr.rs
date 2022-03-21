@@ -1,6 +1,4 @@
-use super::marker::CompletedMarker;
-use super::Parser;
-use syntax::SyntaxKind;
+use super::*;
 
 enum InfixOp {
     Add,
@@ -136,7 +134,7 @@ fn paren_expr(p: &mut Parser) -> CompletedMarker {
 
 #[cfg(test)]
 mod tests {
-    use super::super::check;
+    use crate::check;
     use expect_test::expect;
 
     #[test]
