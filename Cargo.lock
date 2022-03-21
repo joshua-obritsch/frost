@@ -55,10 +55,9 @@ dependencies = [
  "drop_bomb",
  "expect-test",
  "lexer",
- "num-derive",
- "num-traits",
  "rowan",
  "smol_str",
+ "syntax",
 ]
 
 [[package]]
@@ -202,6 +201,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-xid",
+]
+
+[[package]]
+name = "syntax"
+version = "0.1.0"
+dependencies = [
+ "lexer",
+ "num-derive",
+ "num-traits",
+ "rowan",
 ]
 
 [[package]]

@@ -4,7 +4,7 @@ use num_traits::{FromPrimitive, ToPrimitive};
 use rowan::Language;
 
 #[derive(Clone, Copy, Debug, Eq, FromPrimitive, Hash, Ord, PartialEq, PartialOrd, ToPrimitive)]
-pub(crate) enum SyntaxKind {
+pub enum SyntaxKind {
     If,
     Then,
     Else,
@@ -62,7 +62,7 @@ pub(crate) enum SyntaxKind {
 }
 
 impl SyntaxKind {
-    pub(crate) fn is_trivia(self) -> bool {
+    pub fn is_trivia(self) -> bool {
         matches!(
             self,
             Self::Whitespace | Self::LineComment | Self::BlockComment,
@@ -132,7 +132,7 @@ impl From<TokenKind> for SyntaxKind {
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub(crate) enum FrostLanguage {}
+pub enum FrostLanguage {}
 
 impl Language for FrostLanguage {
     type Kind = SyntaxKind;
@@ -146,4 +146,4 @@ impl Language for FrostLanguage {
     }
 }
 
-pub(crate) type SyntaxNode = rowan::SyntaxNode<FrostLanguage>;
+pub type SyntaxNode = rowan::SyntaxNode<FrostLanguage>;

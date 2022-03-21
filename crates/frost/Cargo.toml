@@ -8,10 +8,9 @@ edition = "2021"
 [dependencies]
 drop_bomb = "0.1.5"
 lexer = {path = "../lexer"}
-num-derive = "0.3.3"
-num-traits = "0.2.14"
 rowan = "0.15.4"
 smol_str = "0.1.21"
+syntax = {path = "../syntax"}
 
 [dev-dependencies]
 expect-test = "1.2.2"
