@@ -6,6 +6,8 @@ use crate::source::Source;
 use marker::Marker;
 use syntax::SyntaxKind;
 
+const RECOVERY_SET: [SyntaxKind; 1] = [SyntaxKind::Let];
+
 pub(crate) struct Parser<'t, 'input> {
     events: Vec<Event>,
     source: Source<'t, 'input>,
@@ -25,6 +27,23 @@ impl<'t, 'input> Parser<'t, 'input> {
         self.events
     }
 
+    pub(crate) fn expect(&mut self, kind: SyntaxKind) {
+        if self.at(kind) {
+            self.bump();
+        } else {
+            self.error();
+        }
+    }
+
+    pub(crate) fn error(&mut self) {
+        if !self.at_set(&RECOVERY_SET) && !self.at_end() {
+            let m = self.start();
+
+            self.bump();
+            m.complete(self, SyntaxKind::Error);
+        }
+    }
+
     pub(crate) fn start(&mut self) -> Marker {
         let pos = self.events.len();
 
@@ -42,8 +61,16 @@ impl<'t, 'input> Parser<'t, 'input> {
         self.peek() == Some(kind)
     }
 
+    pub(crate) fn at_end(&mut self) -> bool {
+        self.peek().is_none()
+    }
+
     pub(crate) fn peek(&mut self) -> Option<SyntaxKind> {
         self.source.peek_kind()
+    }
+
+    fn at_set(&mut self, set: &[SyntaxKind]) -> bool {
+        self.peek().map_or(false, |k| set.contains(&k))
     }
 }
 
