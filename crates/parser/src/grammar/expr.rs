@@ -43,7 +43,7 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) -> Option<Compl
             Some(SyntaxKind::Star) => InfixOp::Mul,
             Some(SyntaxKind::Slash) => InfixOp::FDiv,
             Some(SyntaxKind::DoubleSlash) => InfixOp::IDiv,
-            _ => return None,
+            _ => break,
         };
 
         let (left_binding_power, right_binding_power) = op.binding_power();

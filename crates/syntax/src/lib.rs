@@ -59,6 +59,7 @@ pub enum SyntaxKind {
     ParenExpr,
     VariableRef,
     Literal,
+    VariableDef,
 }
 
 impl SyntaxKind {
