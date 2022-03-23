@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) fn stmt(p: &mut Parser) -> Option<CompletedMarker> {
-    if p.at(SyntaxKind::Let) {
+    if p.at(TokenKind::Let) {
         Some(variable_def(p))
     } else {
         expr::expr(p)
@@ -9,17 +9,17 @@ pub(super) fn stmt(p: &mut Parser) -> Option<CompletedMarker> {
 }
 
 fn variable_def(p: &mut Parser) -> CompletedMarker {
-    assert!(p.at(SyntaxKind::Let));
+    assert!(p.at(TokenKind::Let));
 
     let m = p.start();
 
     p.bump();
-    p.expect(SyntaxKind::Ident);
-    p.expect(SyntaxKind::Equals);
+    p.expect(TokenKind::Ident);
+    p.expect(TokenKind::Equals);
 
     expr::expr(p);
 
-    m.complete(p, SyntaxKind::VariableDef)
+    m.complete(p, TokenKind::VariableDef)
 }
 
 #[cfg(test)]

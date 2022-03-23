@@ -3,7 +3,7 @@ mod stmt;
 
 use crate::parser::marker::CompletedMarker;
 use crate::parser::Parser;
-use syntax::SyntaxKind;
+use lexer::TokenKind;
 
 pub(crate) fn root(p: &mut Parser) -> CompletedMarker {
     let m = p.start();
@@ -12,7 +12,7 @@ pub(crate) fn root(p: &mut Parser) -> CompletedMarker {
         stmt::stmt(p);
     }
 
-    m.complete(p, SyntaxKind::Root)
+    m.complete(p, TokenKind::Root)
 }
 
 #[cfg(test)]

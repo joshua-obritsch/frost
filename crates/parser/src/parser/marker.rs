@@ -1,7 +1,7 @@
 use super::Parser;
 use crate::event::Event;
 use drop_bomb::DropBomb;
-use syntax::SyntaxKind;
+use lexer::TokenKind;
 
 pub(crate) struct Marker {
     bomb: DropBomb,
@@ -16,7 +16,7 @@ impl Marker {
         }
     }
 
-    pub(crate) fn complete(mut self, p: &mut Parser, kind: SyntaxKind) -> CompletedMarker {
+    pub(crate) fn complete(mut self, p: &mut Parser, kind: TokenKind) -> CompletedMarker {
         self.bomb.defuse();
 
         let event_at_pos = &mut p.events[self.pos];

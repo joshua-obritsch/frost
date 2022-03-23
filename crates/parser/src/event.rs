@@ -1,5 +1,5 @@
 use crate::parser::ParseError;
-use syntax::SyntaxKind;
+use lexer::TokenKind;
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum Event {
@@ -9,6 +9,6 @@ pub(crate) enum Event {
     Placeholder,
     StartNode {
         forward_parent: Option<usize>,
-        kind: SyntaxKind,
+        kind: TokenKind,
     },
 }

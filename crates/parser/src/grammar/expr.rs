@@ -37,15 +37,15 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) -> Option<Compl
     let mut lhs = lhs(p)?;
 
     loop {
-        let op = if p.at(SyntaxKind::Plus) {
+        let op = if p.at(TokenKind::Plus) {
             InfixOp::Add
-        } else if p.at(SyntaxKind::Minus) {
+        } else if p.at(TokenKind::Minus) {
             InfixOp::Sub
-        } else if p.at(SyntaxKind::Star) {
+        } else if p.at(TokenKind::Star) {
             InfixOp::Mul
-        } else if p.at(SyntaxKind::Slash) {
+        } else if p.at(TokenKind::Slash) {
             InfixOp::IDiv
-        } else if p.at(SyntaxKind::DoubleSlash) {
+        } else if p.at(TokenKind::DoubleSlash) {
             InfixOp::FDiv
         } else {
             break;
@@ -62,7 +62,7 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) -> Option<Compl
         let m = lhs.precede(p);
         let parsed_rhs = expr_binding_power(p, right_binding_power).is_some();
 
-        lhs = m.complete(p, SyntaxKind::InfixExpr);
+        lhs = m.complete(p, TokenKind::InfixExpr);
 
         if !parsed_rhs {
             break;
@@ -73,17 +73,17 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) -> Option<Compl
 }
 
 fn lhs(p: &mut Parser) -> Option<CompletedMarker> {
-    let cm = if p.at(SyntaxKind::IntLit)
-        || p.at(SyntaxKind::FloatLit)
-        || p.at(SyntaxKind::CharLit)
-        || p.at(SyntaxKind::StrLit)
+    let cm = if p.at(TokenKind::IntLit)
+        || p.at(TokenKind::FloatLit)
+        || p.at(TokenKind::CharLit)
+        || p.at(TokenKind::StrLit)
     {
         literal(p)
-    } else if p.at(SyntaxKind::Ident) {
+    } else if p.at(TokenKind::Ident) {
         variable_ref(p)
-    } else if p.at(SyntaxKind::Minus) {
+    } else if p.at(TokenKind::Minus) {
         prefix_expr(p)
-    } else if p.at(SyntaxKind::LParen) {
+    } else if p.at(TokenKind::LParen) {
         paren_expr(p)
     } else {
         p.error();
@@ -97,31 +97,31 @@ fn lhs(p: &mut Parser) -> Option<CompletedMarker> {
 fn literal(p: &mut Parser) -> CompletedMarker {
     //matches!(
     //p.peek(),
-    //Some(SyntaxKind::IntLit)
-    //| Some(SyntaxKind::FloatLit)
-    //| Some(SyntaxKind::CharLit)
-    //| Some(SyntaxKind::StrLit),
+    //Some(TokenKind::IntLit)
+    //| Some(TokenKind::FloatLit)
+    //| Some(TokenKind::CharLit)
+    //| Some(TokenKind::StrLit),
     //);
 
     let m = p.start();
 
     p.bump();
 
-    m.complete(p, SyntaxKind::Literal)
+    m.complete(p, TokenKind::Literal)
 }
 
 fn variable_ref(p: &mut Parser) -> CompletedMarker {
-    assert!(p.at(SyntaxKind::Ident));
+    assert!(p.at(TokenKind::Ident));
 
     let m = p.start();
 
     p.bump();
 
-    m.complete(p, SyntaxKind::VariableRef)
+    m.complete(p, TokenKind::VariableRef)
 }
 
 fn prefix_expr(p: &mut Parser) -> CompletedMarker {
-    assert!(p.at(SyntaxKind::Minus));
+    assert!(p.at(TokenKind::Minus));
 
     let m = p.start();
     let op = PrefixOp::Neg;
@@ -130,19 +130,19 @@ fn prefix_expr(p: &mut Parser) -> CompletedMarker {
     p.bump();
     expr_binding_power(p, right_binding_power);
 
-    m.complete(p, SyntaxKind::PrefixExpr)
+    m.complete(p, TokenKind::PrefixExpr)
 }
 
 fn paren_expr(p: &mut Parser) -> CompletedMarker {
-    assert!(p.at(SyntaxKind::LParen));
+    assert!(p.at(TokenKind::LParen));
 
     let m = p.start();
 
     p.bump();
     expr_binding_power(p, 0);
-    p.expect(SyntaxKind::RParen);
+    p.expect(TokenKind::RParen);
 
-    m.complete(p, SyntaxKind::ParenExpr)
+    m.complete(p, TokenKind::ParenExpr)
 }
 
 #[cfg(test)]

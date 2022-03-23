@@ -1,5 +1,6 @@
 use logos::Logos;
 use num_derive::{FromPrimitive, ToPrimitive};
+use std::fmt;
 
 #[derive(
     Clone, Copy, Debug, Eq, FromPrimitive, Hash, Logos, Ord, PartialEq, PartialOrd, ToPrimitive,
@@ -209,11 +210,79 @@ pub enum TokenKind {
     // Parentheses Expression
     ParenExpr,
 
+    // Variable Definition
+    VariableDef,
+
     // Variable Reference
     VariableRef,
 
     // Literal
     Literal,
+}
+
+impl TokenKind {
+    pub fn is_trivia(self) -> bool {
+        matches!(
+            self,
+            Self::Whitespace | Self::LineComment | Self::BlockComment,
+        )
+    }
+}
+
+impl fmt::Display for TokenKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::If => "'if'",
+            Self::Then => "'then'",
+            Self::Else => "'else'",
+            Self::Case => "'case'",
+            Self::Of => "'of'",
+            Self::Let => "'let'",
+            Self::In => "'in'",
+            Self::Infix => "'infix'",
+            Self::Left => "'left'",
+            Self::Right => "'right'",
+            Self::Non => "'non'",
+            Self::Module => "'module'",
+            Self::Import => "'import'",
+            Self::Exposing => "'exposing'",
+            Self::As => "'as'",
+            Self::Where => "'where'",
+            Self::Type => "'type'",
+            Self::Alias => "'alias'",
+            Self::Underscore => "'_'",
+            Self::LBracket => "'['",
+            Self::RBracket => "']'",
+            Self::LBrace => "'{'",
+            Self::RBrace => "'}'",
+            Self::LParen => "'('",
+            Self::RParen => "')'",
+            Self::Comma => "','",
+            Self::DoubleDot => "'..'",
+            Self::Arrow => "'->'",
+            Self::Equals => "'='",
+            Self::Dot => "'.'",
+            Self::Backslash => "'\\'",
+            Self::Colon => "':'",
+            Self::Pipe => "'|'",
+            Self::Plus => "'+'",
+            Self::Minus => "'-'",
+            Self::Star => "'*'",
+            Self::Slash => "'/'",
+            Self::DoubleSlash => "'//'",
+            Self::Caret => "'^'",
+            Self::LineComment => "line comment",
+            Self::BlockComment => "block comment",
+            Self::IntLit => "integer literal",
+            Self::FloatLit => "floating-point literal",
+            Self::CharLit => "character literal",
+            Self::StrLit => "string literal",
+            Self::Ident => "identifier",
+            Self::Whitespace => "whitespace",
+            Self::Error => "an unrecognized token",
+            _ => unreachable!(),
+        })
+    }
 }
 
 fn block_comment(lex: &mut logos::Lexer<TokenKind>) -> Option<()> {
