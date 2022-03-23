@@ -61,6 +61,7 @@ dependencies = [
  "logos",
  "num-derive",
  "num-traits",
+ "text-size",
 ]
 
 [[package]]
@@ -132,6 +133,7 @@ dependencies = [
  "rowan",
  "smol_str",
  "syntax",
+ "text-size",
 ]
 
 [[package]]

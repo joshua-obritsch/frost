@@ -1,9 +1,10 @@
 use super::*;
 
 pub(super) fn stmt(p: &mut Parser) -> Option<CompletedMarker> {
-    match p.peek() {
-        Some(SyntaxKind::Let) => Some(variable_def(p)),
-        _ => expr::expr(p),
+    if p.at(SyntaxKind::Let) {
+        Some(variable_def(p))
+    } else {
+        expr::expr(p)
     }
 }
 
@@ -67,6 +68,7 @@ mod tests {
                     Whitespace@15..16 " "
                     VariableRef@16..17
                       Ident@16..17 "a"
+                error at 8..11: expected integer literal, floating-point literal, character literal, string literal, identifier, '-' or '(', but found 'let'
             "#]],
         );
     }

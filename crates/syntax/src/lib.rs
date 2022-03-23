@@ -2,6 +2,7 @@ use lexer::TokenKind;
 use num_derive::{FromPrimitive, ToPrimitive};
 use num_traits::{FromPrimitive, ToPrimitive};
 use rowan::Language;
+use std::fmt;
 
 #[derive(Clone, Copy, Debug, Eq, FromPrimitive, Hash, Ord, PartialEq, PartialOrd, ToPrimitive)]
 pub enum SyntaxKind {
@@ -129,6 +130,61 @@ impl From<TokenKind> for SyntaxKind {
             TokenKind::VariableRef => Self::VariableRef,
             TokenKind::Literal => Self::Literal,
         }
+    }
+}
+
+impl fmt::Display for SyntaxKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            SyntaxKind::If => "'if'",
+            SyntaxKind::Then => "'then'",
+            SyntaxKind::Else => "'else'",
+            SyntaxKind::Case => "'case'",
+            SyntaxKind::Of => "'of'",
+            SyntaxKind::Let => "'let'",
+            SyntaxKind::In => "'in'",
+            SyntaxKind::Infix => "'infix'",
+            SyntaxKind::Left => "'left'",
+            SyntaxKind::Right => "'right'",
+            SyntaxKind::Non => "'non'",
+            SyntaxKind::Module => "'module'",
+            SyntaxKind::Import => "'import'",
+            SyntaxKind::Exposing => "'exposing'",
+            SyntaxKind::As => "'as'",
+            SyntaxKind::Where => "'where'",
+            SyntaxKind::Type => "'type'",
+            SyntaxKind::Alias => "'alias'",
+            SyntaxKind::Underscore => "'_'",
+            SyntaxKind::LBracket => "'['",
+            SyntaxKind::RBracket => "']'",
+            SyntaxKind::LBrace => "'{'",
+            SyntaxKind::RBrace => "'}'",
+            SyntaxKind::LParen => "'('",
+            SyntaxKind::RParen => "')'",
+            SyntaxKind::Comma => "','",
+            SyntaxKind::DoubleDot => "'..'",
+            SyntaxKind::Arrow => "'->'",
+            SyntaxKind::Equals => "'='",
+            SyntaxKind::Dot => "'.'",
+            SyntaxKind::Backslash => "'\\'",
+            SyntaxKind::Colon => "':'",
+            SyntaxKind::Pipe => "'|'",
+            SyntaxKind::Plus => "'+'",
+            SyntaxKind::Minus => "'-'",
+            SyntaxKind::Star => "'*'",
+            SyntaxKind::Slash => "'/'",
+            SyntaxKind::DoubleSlash => "'//'",
+            SyntaxKind::Caret => "'^'",
+            SyntaxKind::LineComment => "line comment",
+            SyntaxKind::BlockComment => "block comment",
+            SyntaxKind::IntLit => "integer literal",
+            SyntaxKind::FloatLit => "floating-point literal",
+            SyntaxKind::CharLit => "character literal",
+            SyntaxKind::StrLit => "string literal",
+            SyntaxKind::Ident => "identifier",
+            SyntaxKind::Whitespace => "whitespace",
+            _ => unreachable!(),
+        })
     }
 }
 

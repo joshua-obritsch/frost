@@ -1,8 +1,10 @@
+use crate::parser::ParseError;
 use syntax::SyntaxKind;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub(crate) enum Event {
     AddToken,
+    Error(ParseError),
     FinishNode,
     Placeholder,
     StartNode {

@@ -4,7 +4,7 @@ mod parser;
 mod sink;
 mod source;
 
-use crate::parser::Parser;
+use crate::parser::{ParseError, Parser};
 use lexer::Lexer;
 use rowan::GreenNode;
 use sink::Sink;
@@ -12,15 +12,32 @@ use source::Source;
 use syntax::SyntaxNode;
 
 pub struct Parse {
+    errors: Vec<ParseError>,
     green_node: GreenNode,
 }
 
 impl Parse {
     pub fn debug_tree(&self) -> String {
-        let syntax_node = SyntaxNode::new_root(self.green_node.clone());
-        let formatted = format!("{:#?}", syntax_node);
+        let mut s = String::new();
 
-        formatted[0..formatted.len()].to_string()
+        let syntax_node = SyntaxNode::new_root(self.green_node.clone());
+        let tree = format!("{:#?}", syntax_node);
+
+        if self.errors.len() > 0 {
+            s.push_str(&tree[0..tree.len() - 1]);
+        } else {
+            s.push_str(&tree[0..tree.len()]);
+        }
+
+        for error in &self.errors {
+            s.push_str(&format!("\n{}", error));
+        }
+
+        if self.errors.len() > 0 {
+            s.push_str(&format!("\n"));
+        }
+
+        s
     }
 }
 
@@ -31,9 +48,7 @@ pub fn parse(input: &str) -> Parse {
     let events = parser.parse();
     let sink = Sink::new(&tokens, events);
 
-    Parse {
-        green_node: sink.finish(),
-    }
+    sink.finish()
 }
 
 #[cfg(test)]

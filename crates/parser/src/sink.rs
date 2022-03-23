@@ -1,12 +1,15 @@
 use super::event::Event;
+use crate::parser::ParseError;
+use crate::Parse;
 use lexer::Token;
-use rowan::{GreenNode, GreenNodeBuilder, Language};
+use rowan::{GreenNodeBuilder, Language};
 use std::mem;
 use syntax::{FrostLanguage, SyntaxKind};
 
 pub(crate) struct Sink<'t, 'input> {
     builder: GreenNodeBuilder<'static>,
     cursor: usize,
+    errors: Vec<ParseError>,
     events: Vec<Event>,
     tokens: &'t [Token<'input>],
 }
@@ -16,15 +19,17 @@ impl<'t, 'input> Sink<'t, 'input> {
         Self {
             builder: GreenNodeBuilder::new(),
             cursor: 0,
+            errors: Vec::new(),
             events,
             tokens,
         }
     }
 
-    pub(crate) fn finish(mut self) -> GreenNode {
+    pub(crate) fn finish(mut self) -> Parse {
         for idx in 0..self.events.len() {
             match mem::replace(&mut self.events[idx], Event::Placeholder) {
                 Event::AddToken => self.token(),
+                Event::Error(error) => self.errors.push(error),
                 Event::FinishNode => self.builder.finish_node(),
                 Event::Placeholder => {}
                 Event::StartNode {
@@ -61,7 +66,10 @@ impl<'t, 'input> Sink<'t, 'input> {
             self.eat_trivia();
         }
 
-        self.builder.finish()
+        Parse {
+            errors: self.errors,
+            green_node: self.builder.finish(),
+        }
     }
 
     fn eat_trivia(&mut self) {
@@ -75,7 +83,7 @@ impl<'t, 'input> Sink<'t, 'input> {
     }
 
     fn token(&mut self) {
-        let Token { kind, text } = self.tokens[self.cursor];
+        let Token { kind, text, .. } = self.tokens[self.cursor];
 
         self.builder
             .token(FrostLanguage::kind_to_raw(kind.into()), text.into());

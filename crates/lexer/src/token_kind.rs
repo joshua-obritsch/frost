@@ -246,12 +246,14 @@ fn block_comment(lex: &mut logos::Lexer<TokenKind>) -> Option<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Lexer, Token};
+    use crate::Lexer;
 
     fn check(input: &str, kind: TokenKind) {
         let mut lexer = Lexer::new(input);
+        let token = lexer.next().unwrap();
 
-        assert_eq!(lexer.next(), Some(Token { kind, text: input }));
+        assert_eq!(token.kind, kind);
+        assert_eq!(token.text, input);
     }
 
     #[test]
