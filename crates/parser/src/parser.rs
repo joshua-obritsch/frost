@@ -10,6 +10,7 @@ use crate::source::Source;
 use lexer::{Token, TokenKind};
 use marker::Marker;
 use std::mem;
+use syntax::SyntaxKind;
 
 const RECOVERY_SET: [TokenKind; 1] = [TokenKind::Let];
 
@@ -60,7 +61,7 @@ impl<'t, 'input> Parser<'t, 'input> {
             let m = self.start();
 
             self.bump();
-            m.complete(self, TokenKind::Error);
+            m.complete(self, SyntaxKind::Error);
         }
     }
 

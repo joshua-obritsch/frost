@@ -128,7 +128,7 @@ impl From<TokenKind> for SyntaxKind {
 pub enum FrostLanguage {}
 
 impl Language for FrostLanguage {
-    type Kind = TokenKind;
+    type Kind = SyntaxKind;
 
     fn kind_from_raw(raw: rowan::SyntaxKind) -> Self::Kind {
         Self::Kind::from_u16(raw.0).unwrap()
@@ -139,4 +139,6 @@ impl Language for FrostLanguage {
     }
 }
 
+pub type SyntaxElement = rowan::SyntaxElement<FrostLanguage>;
 pub type SyntaxNode = rowan::SyntaxNode<FrostLanguage>;
+pub type SyntaxToken = rowan::SyntaxToken<FrostLanguage>;

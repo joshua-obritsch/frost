@@ -19,7 +19,7 @@ fn variable_def(p: &mut Parser) -> CompletedMarker {
 
     expr::expr(p);
 
-    m.complete(p, TokenKind::VariableDef)
+    m.complete(p, SyntaxKind::VariableDef)
 }
 
 #[cfg(test)]

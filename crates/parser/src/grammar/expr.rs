@@ -62,7 +62,7 @@ fn expr_binding_power(p: &mut Parser, minimum_binding_power: u8) -> Option<Compl
         let m = lhs.precede(p);
         let parsed_rhs = expr_binding_power(p, right_binding_power).is_some();
 
-        lhs = m.complete(p, TokenKind::InfixExpr);
+        lhs = m.complete(p, SyntaxKind::InfixExpr);
 
         if !parsed_rhs {
             break;
@@ -107,7 +107,7 @@ fn literal(p: &mut Parser) -> CompletedMarker {
 
     p.bump();
 
-    m.complete(p, TokenKind::Literal)
+    m.complete(p, SyntaxKind::Literal)
 }
 
 fn variable_ref(p: &mut Parser) -> CompletedMarker {
@@ -117,7 +117,7 @@ fn variable_ref(p: &mut Parser) -> CompletedMarker {
 
     p.bump();
 
-    m.complete(p, TokenKind::VariableRef)
+    m.complete(p, SyntaxKind::VariableRef)
 }
 
 fn prefix_expr(p: &mut Parser) -> CompletedMarker {
@@ -130,7 +130,7 @@ fn prefix_expr(p: &mut Parser) -> CompletedMarker {
     p.bump();
     expr_binding_power(p, right_binding_power);
 
-    m.complete(p, TokenKind::PrefixExpr)
+    m.complete(p, SyntaxKind::PrefixExpr)
 }
 
 fn paren_expr(p: &mut Parser) -> CompletedMarker {
@@ -142,7 +142,7 @@ fn paren_expr(p: &mut Parser) -> CompletedMarker {
     expr_binding_power(p, 0);
     p.expect(TokenKind::RParen);
 
-    m.complete(p, TokenKind::ParenExpr)
+    m.complete(p, SyntaxKind::ParenExpr)
 }
 
 #[cfg(test)]

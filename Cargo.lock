@@ -3,6 +3,14 @@
 version = 3
 
 [[package]]
+name = "ast"
+version = "0.1.0"
+dependencies = [
+ "smol_str",
+ "syntax",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -131,7 +139,6 @@ dependencies = [
  "expect-test",
  "lexer",
  "rowan",
- "smol_str",
  "syntax",
  "text-size",
 ]

@@ -1,7 +1,7 @@
 use super::event::Event;
 use crate::parser::ParseError;
 use crate::Parse;
-use lexer::{Token, TokenKind};
+use lexer::Token;
 use rowan::{GreenNodeBuilder, Language};
 use std::mem;
 use syntax::FrostLanguage;
@@ -74,7 +74,7 @@ impl<'t, 'input> Sink<'t, 'input> {
 
     fn eat_trivia(&mut self) {
         while let Some(token) = self.tokens.get(self.cursor) {
-            if !TokenKind::from(token.kind).is_trivia() {
+            if !token.kind.is_trivia() {
                 break;
             }
 
