@@ -104,10 +104,6 @@ pub enum TokenKind {
     #[token("=")]
     Equals,
 
-    // Dot
-    #[token(".")]
-    Dot,
-
     // Backslash
     #[token("\\")]
     Backslash,
@@ -115,6 +111,10 @@ pub enum TokenKind {
     // Colon
     #[token(":")]
     Colon,
+
+    // Dot
+    #[token(".")]
+    Dot,
 
     // Vertical Pipe
     #[token("|")]
