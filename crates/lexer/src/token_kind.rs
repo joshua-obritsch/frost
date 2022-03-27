@@ -92,10 +92,6 @@ pub enum TokenKind {
     #[token(",")]
     Comma,
 
-    // Double Dot
-    #[token("..")]
-    DoubleDot,
-
     // Arrow
     #[token("->")]
     Arrow,
@@ -115,6 +111,10 @@ pub enum TokenKind {
     // Dot
     #[token(".")]
     Dot,
+
+    // Double Dot
+    #[token("..")]
+    DoubleDot,
 
     // Vertical Pipe
     #[token("|")]
