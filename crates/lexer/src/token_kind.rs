@@ -60,10 +60,6 @@ pub enum TokenKind {
     // ------------------------------------------------------------------------
     // Symbols
 
-    // Underscore
-    #[token("_")]
-    Underscore,
-
     // Open Square Bracket
     #[token("[")]
     LBracket,
@@ -119,6 +115,10 @@ pub enum TokenKind {
     // Vertical Pipe
     #[token("|")]
     Pipe,
+
+    // Underscore
+    #[token("_")]
+    Underscore,
 
     // ------------------------------------------------------------------------
     // Mathematical Operators
