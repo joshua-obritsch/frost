@@ -60,10 +60,6 @@ pub enum TokenKind {
     // ------------------------------------------------------------------------
     // Symbols
 
-    // Open Square Bracket
-    #[token("[")]
-    LBracket,
-
     // Closed Square Bracket
     #[token("]")]
     RBracket,
@@ -111,6 +107,10 @@ pub enum TokenKind {
     // Double Dot
     #[token("..")]
     DoubleDot,
+
+    // Open Square Bracket
+    #[token("[")]
+    LBracket,
 
     // Vertical Pipe
     #[token("|")]
