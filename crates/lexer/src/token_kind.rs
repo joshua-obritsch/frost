@@ -64,10 +64,6 @@ pub enum TokenKind {
     #[token("]")]
     RBracket,
 
-    // Open Curly Bracket
-    #[token("{")]
-    LBrace,
-
     // Closed Curly Bracket
     #[token("}")]
     RBrace,
@@ -107,6 +103,10 @@ pub enum TokenKind {
     // Double Dot
     #[token("..")]
     DoubleDot,
+
+    // Open Curly Bracket
+    #[token("{")]
+    LBrace,
 
     // Open Square Bracket
     #[token("[")]
