@@ -64,10 +64,6 @@ pub enum TokenKind {
     #[token("]")]
     RBracket,
 
-    // Closed Curly Bracket
-    #[token("}")]
-    RBrace,
-
     // Open Parenthesis
     #[token("(")]
     LParen,
@@ -115,6 +111,10 @@ pub enum TokenKind {
     // Vertical Pipe
     #[token("|")]
     Pipe,
+
+    // Closed Curly Bracket
+    #[token("}")]
+    RBrace,
 
     // Underscore
     #[token("_")]
