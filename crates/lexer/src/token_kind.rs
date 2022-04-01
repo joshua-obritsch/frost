@@ -60,10 +60,6 @@ pub enum TokenKind {
     // ------------------------------------------------------------------------
     // Symbols
 
-    // Closed Square Bracket
-    #[token("]")]
-    RBracket,
-
     // Open Parenthesis
     #[token("(")]
     LParen,
@@ -115,6 +111,10 @@ pub enum TokenKind {
     // Closed Curly Bracket
     #[token("}")]
     RBrace,
+
+    // Closed Square Bracket
+    #[token("]")]
+    RBracket,
 
     // Underscore
     #[token("_")]
