@@ -1,4 +1,5 @@
 pub(crate) trait U8 {
+    fn is_0(&self) -> bool;
     fn is_additive(&self) -> bool;
     fn is_b(&self) -> bool;
     fn is_bin(&self) -> bool;
@@ -9,12 +10,17 @@ pub(crate) trait U8 {
     fn is_o(&self) -> bool;
     fn is_oct(&self) -> bool;
     fn is_period(&self) -> bool;
+    fn is_plus(&self) -> bool;
     fn is_valid(&self) -> bool;
     fn is_white(&self) -> bool;
     fn is_x(&self) -> bool;
 }
 
 impl U8 for u8 {
+    fn is_0(&self) -> bool {
+        *self == 48
+    }
+
     fn is_additive(&self) -> bool {
         *self == 43 || *self == 45
     }
@@ -36,7 +42,10 @@ impl U8 for u8 {
     }
 
     fn is_hex(&self) -> bool {
-        *self >= 48 && *self <= 57 || *self >= 65 && *self <= 70 || *self >= 97 && *self <= 102
+        *self >= 48 && *self <= 57
+            || *self >= 65 && *self <= 70
+            || *self >= 97 && *self <= 102
+            || *self == 95
     }
 
     fn is_ident(&self) -> bool {
@@ -56,6 +65,10 @@ impl U8 for u8 {
 
     fn is_period(&self) -> bool {
         *self == 46
+    }
+
+    fn is_plus(&self) -> bool {
+        *self == 43
     }
 
     fn is_valid(&self) -> bool {

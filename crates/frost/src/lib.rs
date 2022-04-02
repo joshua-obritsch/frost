@@ -1,52 +1,8 @@
+mod token;
 mod u8;
 
+use crate::token::*;
 use crate::u8::*;
-
-#[derive(Debug, PartialEq)]
-pub enum TokenType {
-    // Single-Character Symbols
-    Backslash,
-    Backtick,
-    Colon,
-    Comma,
-    Dot,
-    Equals,
-    LeftBrace,
-    LeftBracket,
-    LeftParen,
-    RightBrace,
-    RightBracket,
-    RightParen,
-    Semicolon,
-    Underscore,
-    VerticalPipe,
-
-    // Double-Character Symbols
-    Arrow,
-    DoubleDot,
-
-    // Custom Operator
-    Operator,
-
-    // Whitespace
-    Whitespace,
-
-    // Identifiers
-    Identifier,
-
-    // Literals
-    CharLiteral,
-    FloatLiteral,
-    IntLiteral,
-    StringLiteral,
-
-    // Comments
-    BlockComment,
-    LineComment,
-
-    // Invalid or Unexpected Character
-    Error,
-}
 
 pub struct Lexer<'a> {
     cursor: usize,
@@ -81,60 +37,30 @@ impl<'a> Lexer<'a> {
     }
 
     fn next_whitespace(&mut self) -> TokenType {
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::Whitespace;
-            }
-
-            if !self.text[self.cursor].is_white() {
-                break;
-            }
-        }
+        self.take_while(U8::is_white);
 
         TokenType::Whitespace
     }
 
     fn next_identifier(&mut self) -> TokenType {
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::Identifier;
-            }
-
-            if !self.text[self.cursor].is_ident() {
-                break;
-            }
-        }
+        self.take_while(U8::is_ident);
 
         TokenType::Identifier
     }
 
     fn next_number(&mut self) -> TokenType {
-        if self.cursor + 1 < self.text.len() {
-            let next_char = self.text[self.cursor + 1];
-
-            if next_char.is_b() {
-                return self.next_bin();
-            } else if next_char.is_o() {
-                return self.next_oct();
-            } else if next_char.is_x() {
-                return self.next_hex();
+        if self.text[self.cursor].is_0() {
+            if self.peek_next(U8::is_x) {
+                return self.next_box(U8::is_hex);
+            } else if self.peek_next(U8::is_b) {
+                return self.next_box(U8::is_bin);
+            } else if self.peek_next(U8::is_o) {
+                return self.next_box(U8::is_oct);
             }
         }
 
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::IntLiteral;
-            }
-
-            if !self.text[self.cursor].is_digit() {
-                break;
-            }
+        if self.take_while(U8::is_digit).at_end() {
+            return TokenType::IntLiteral;
         }
 
         let next_char = self.text[self.cursor];
@@ -150,84 +76,20 @@ impl<'a> Lexer<'a> {
         TokenType::IntLiteral
     }
 
-    fn next_bin(&mut self) -> TokenType {
+    fn next_box(&mut self, cond: impl Fn(&u8) -> bool) -> TokenType {
         self.cursor += 2;
 
-        if self.at_end() || !self.text[self.cursor].is_bin() {
+        if self.at_end() || !cond(&self.text[self.cursor]) {
             return TokenType::Error;
         }
 
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::IntLiteral;
-            }
-
-            if !self.text[self.cursor].is_bin() {
-                break;
-            }
+        if self.take_while(&cond).at_end() {
+            return TokenType::IntLiteral;
         }
 
         let next_char = self.text[self.cursor];
 
-        if next_char.is_ident() && !next_char.is_bin() {
-            return TokenType::Error;
-        }
-
-        TokenType::IntLiteral
-    }
-
-    fn next_oct(&mut self) -> TokenType {
-        self.cursor += 2;
-
-        if self.at_end() || !self.text[self.cursor].is_oct() {
-            return TokenType::Error;
-        }
-
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::IntLiteral;
-            }
-
-            if !self.text[self.cursor].is_oct() {
-                break;
-            }
-        }
-
-        let next_char = self.text[self.cursor];
-
-        if next_char.is_ident() && !next_char.is_oct() {
-            return TokenType::Error;
-        }
-
-        TokenType::IntLiteral
-    }
-
-    fn next_hex(&mut self) -> TokenType {
-        self.cursor += 2;
-
-        if self.at_end() || !self.text[self.cursor].is_hex() {
-            return TokenType::Error;
-        }
-
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::IntLiteral;
-            }
-
-            if !self.text[self.cursor].is_hex() {
-                break;
-            }
-        }
-
-        let next_char = self.text[self.cursor];
-
-        if next_char.is_ident() && !next_char.is_hex() {
+        if next_char.is_ident() && !cond(&next_char) {
             return TokenType::Error;
         }
 
@@ -237,21 +99,19 @@ impl<'a> Lexer<'a> {
     fn next_int_exponent(&mut self) -> TokenType {
         self.cursor += 1;
 
-        if self.at_end() || !self.text[self.cursor].is_digit() {
+        if self.at_end() {
+            return TokenType::Error;
+        } else if self.text[self.cursor].is_plus() {
+            self.cursor += 1;
+
+            if self.at_end() || !self.text[self.cursor].is_digit() {
+                return TokenType::Error;
+            }
+        } else if !self.text[self.cursor].is_digit() {
             return TokenType::Error;
         }
 
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::IntLiteral;
-            }
-
-            if !self.text[self.cursor].is_digit() {
-                break;
-            }
-        }
+        self.take_while(U8::is_digit);
 
         TokenType::IntLiteral
     }
@@ -263,16 +123,8 @@ impl<'a> Lexer<'a> {
             return TokenType::Error;
         }
 
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::FloatLiteral;
-            }
-
-            if !self.text[self.cursor].is_digit() {
-                break;
-            }
+        if self.take_while(U8::is_digit).at_end() {
+            return TokenType::FloatLiteral;
         }
 
         let next_char = self.text[self.cursor];
@@ -301,17 +153,7 @@ impl<'a> Lexer<'a> {
             return TokenType::Error;
         }
 
-        loop {
-            self.cursor += 1;
-
-            if self.at_end() {
-                return TokenType::FloatLiteral;
-            }
-
-            if !self.text[self.cursor].is_digit() {
-                break;
-            }
-        }
+        self.take_while(U8::is_digit);
 
         TokenType::FloatLiteral
     }
@@ -319,16 +161,70 @@ impl<'a> Lexer<'a> {
     fn at_end(&self) -> bool {
         self.cursor == self.text.len()
     }
+
+    fn peek_next(&self, cond: impl Fn(&u8) -> bool) -> bool {
+        self.cursor + 1 < self.text.len() && cond(&self.text[self.cursor + 1])
+    }
+
+    fn take_while(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {
+        loop {
+            self.cursor += 1;
+
+            if self.at_end() {
+                return self;
+            } else if !cond(&self.text[self.cursor]) {
+                break;
+            }
+        }
+
+        self
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn check(text: &str, token_type: TokenType) {
+        let mut lexer = Lexer::new(text);
+
+        assert_eq!(lexer.next(), token_type);
+    }
+
+    #[test]
+    fn lex_integer_literal() {
+        check("0", TokenType::IntLiteral);
+        check("42", TokenType::IntLiteral);
+        check("9000", TokenType::IntLiteral);
+        check("12_000", TokenType::IntLiteral);
+        check("5e3", TokenType::IntLiteral);
+        check("235e+12", TokenType::IntLiteral);
+        check("0b10101010", TokenType::IntLiteral);
+        check("0b_0101_0101", TokenType::IntLiteral);
+        check("0o537", TokenType::IntLiteral);
+        check("0o_265_103", TokenType::IntLiteral);
+        check("0xFF", TokenType::IntLiteral);
+        check("0x00_0A", TokenType::IntLiteral);
+    }
+
+    #[test]
+    fn lex_floating_point_literal() {
+        check("3.14", TokenType::FloatLiteral);
+        check("0.123_456", TokenType::FloatLiteral);
+        check("6.022e23", TokenType::FloatLiteral);
+        check("6.022e+23", TokenType::FloatLiteral);
+        check("1.602e-19", TokenType::FloatLiteral);
+    }
+
     #[test]
     fn lex_identifier() {
-        let mut lexer = Lexer::new("hi");
+        check("a", TokenType::Identifier);
+        check("identifier", TokenType::Identifier);
+    }
 
-        assert_eq!(lexer.next(), TokenType::Identifier);
+    #[test]
+    fn lext_whitespace() {
+        check("   ", TokenType::Whitespace);
+        check("  \n ", TokenType::Whitespace);
     }
 }
