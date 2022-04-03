@@ -31,10 +31,14 @@ pub enum TokenType {
     Identifier,
 
     // Literals
-    CharLiteral,
-    FloatLiteral,
-    IntLiteral,
-    StringLiteral,
+    Binary,
+    Char,
+    Float,
+    Hexadecimal,
+    Integer,
+    MultiString,
+    Octal,
+    SingleString,
 
     // Comments
     BlockComment,
