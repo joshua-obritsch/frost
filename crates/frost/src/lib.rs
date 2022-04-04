@@ -38,13 +38,33 @@ impl<'a> Lexer<'a> {
     }
 
     fn next_whitespace(&mut self) -> TokenType {
-        self.take_while(U8::is_white);
+        loop {
+            self.cursor += 1;
+
+            if self.cursor == self.text.len() {
+                break;
+            }
+
+            if !self.text[self.cursor].is_whitespace() {
+                break;
+            }
+        }
 
         TokenType::Whitespace
     }
 
     fn next_identifier(&mut self) -> TokenType {
-        self.take_while(U8::is_ident);
+        loop {
+            self.cursor += 1;
+
+            if self.cursor == self.text.len() {
+                break;
+            }
+
+            if !self.text[self.cursor].is_identifier() {
+                break;
+            }
+        }
 
         TokenType::Identifier
     }
@@ -82,7 +102,7 @@ impl<'a> Lexer<'a> {
             return self.next_float();
         } else if next_char.is_e() {
             return self.next_int_exponent();
-        } else if next_char.is_ident() {
+        } else if next_char.is_identifier() {
             return TokenType::Error;
         }
 
@@ -124,7 +144,7 @@ impl<'a> Lexer<'a> {
 
         if next_char.is_e() {
             return self.next_float_exponent();
-        } else if next_char.is_ident() {
+        } else if next_char.is_identifier() {
             return TokenType::Error;
         }
 
@@ -152,7 +172,10 @@ impl<'a> Lexer<'a> {
     }
 
     fn next_string(&mut self) -> TokenType {
-        if self.peek_next(U8::is_double_quote) && self.peek_next2(U8::is_double_quote) {
+        if self.cursor + 2 < self.text.len()
+            && self.text[self.cursor + 1].is_double_quote()
+            && self.text[self.cursor + 2].is_double_quote()
+        {
             self.cursor += 2;
 
             return self.next_multiline_string();
@@ -165,15 +188,15 @@ impl<'a> Lexer<'a> {
         loop {
             self.cursor += 1;
 
-            if self.at_end() {
+            if self.cursor > self.text.len() - 3 {
+                self.cursor = self.text.len();
+
                 return TokenType::Error;
             }
 
-            let next_char = self.text[self.cursor];
-
-            if next_char.is_double_quote()
-                && self.peek_next(U8::is_double_quote)
-                && self.peek_next2(U8::is_double_quote)
+            if self.text[self.cursor].is_double_quote()
+                && self.text[self.cursor + 1].is_double_quote()
+                && self.text[self.cursor + 2].is_double_quote()
             {
                 self.cursor += 3;
                 break;
@@ -187,13 +210,15 @@ impl<'a> Lexer<'a> {
         loop {
             self.cursor += 1;
 
-            if self.at_end() {
+            if self.cursor > self.text.len() - 2 {
+                self.cursor = self.text.len();
+
                 return TokenType::Error;
             }
 
-            let next_char = self.text[self.cursor];
-
-            if !next_char.is_backslash() && self.peek_next(U8::is_double_quote) {
+            if !self.text[self.cursor].is_backslash()
+                && self.text[self.cursor + 1].is_double_quote()
+            {
                 self.cursor += 2;
                 break;
             }
@@ -219,7 +244,7 @@ impl<'a> Lexer<'a> {
 
         let next_char = self.text[self.cursor];
 
-        if next_char.is_ident() && !cond(&next_char) {
+        if next_char.is_identifier() && !cond(&next_char) {
             return false;
         }
 
@@ -228,10 +253,6 @@ impl<'a> Lexer<'a> {
 
     fn peek_next(&self, cond: impl Fn(&u8) -> bool) -> bool {
         self.cursor + 1 < self.text.len() && cond(&self.text[self.cursor + 1])
-    }
-
-    fn peek_next2(&self, cond: impl Fn(&u8) -> bool) -> bool {
-        self.cursor + 2 < self.text.len() && cond(&self.text[self.cursor + 2])
     }
 
     fn take_while(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {
@@ -340,24 +361,29 @@ mod tests {
             TokenType::MultiString,
         );
 
-        //let mut lexer = Lexer::new("hello");
-        //let start = std::time::Instant::now();
+        let mut lexer = Lexer::new("hello");
+        let start = std::time::Instant::now();
 
-        //for _ in 0..10000000 {
-        //lexer.next();
-        //lexer.cursor = 0;
-        //}
+        for _ in 0..10000000 {
+            lexer.next();
+            lexer.cursor = 0;
+        }
 
-        //let elapsed = start.elapsed();
+        let elapsed = start.elapsed();
 
-        //println!("New Benchmark: {:?}", elapsed.as_nanos() / 10000000);
+        lexer.next();
+        println!("New Benchmark: {:?}", elapsed.as_nanos() / 10000000);
     }
 }
 
 /*
   benchmarks:
 
-  "hello": 43 ns
-  "   \n\t": 37ns
-  "\"yup\"": 57ns
+  "12345": 40ns
+  "0b010": 55ns
+  "0o123": 63ns
+  "hello": 31ns
+  "   \n\t": 25ns
+  "\"yup\"": 28ns
+  "\"\"\"yup\"\"\"": 32ns
 */

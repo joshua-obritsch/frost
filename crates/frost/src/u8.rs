@@ -8,12 +8,12 @@ pub(crate) trait U8 {
     fn is_double_quote(&self) -> bool;
     fn is_e(&self) -> bool;
     fn is_hex(&self) -> bool;
-    fn is_ident(&self) -> bool;
+    fn is_identifier(&self) -> bool;
     fn is_o(&self) -> bool;
     fn is_oct(&self) -> bool;
     fn is_period(&self) -> bool;
     fn is_plus(&self) -> bool;
-    fn is_white(&self) -> bool;
+    fn is_whitespace(&self) -> bool;
     fn is_x(&self) -> bool;
 }
 
@@ -30,6 +30,7 @@ impl U8 for u8 {
         *self == 66 || *self == 98
     }
 
+    #[inline(always)]
     fn is_backslash(&self) -> bool {
         *self == 92
     }
@@ -42,6 +43,7 @@ impl U8 for u8 {
         *self >= 48 && *self <= 57 || *self == 95
     }
 
+    #[inline(always)]
     fn is_double_quote(&self) -> bool {
         *self == 34
     }
@@ -57,7 +59,8 @@ impl U8 for u8 {
             || *self == 95
     }
 
-    fn is_ident(&self) -> bool {
+    #[inline(always)]
+    fn is_identifier(&self) -> bool {
         *self >= 65 && *self <= 90
             || *self >= 97 && *self <= 122
             || *self >= 48 && *self <= 57
@@ -80,7 +83,8 @@ impl U8 for u8 {
         *self == 43
     }
 
-    fn is_white(&self) -> bool {
+    #[inline(always)]
+    fn is_whitespace(&self) -> bool {
         *self == 32 || *self >= 9 && *self <= 13
     }
 
