@@ -19,7 +19,7 @@ impl<'a> Lexer<'a> {
 
     pub fn next(&mut self) -> TokenType {
         match self.text[self.cursor] {
-            9..=13 | 32 => self.next_whitespace(),
+            32 | 9..=13 => self.next_whitespace(),
             65..=90 | 97..=122 | 95 => self.next_identifier(),
             48..=57 => self.next_number(),
             34 => self.next_string(),
@@ -38,52 +38,32 @@ impl<'a> Lexer<'a> {
     }
 
     fn next_whitespace(&mut self) -> TokenType {
-        loop {
-            self.cursor += 1;
-
-            if self.cursor == self.text.len() {
-                break;
-            }
-
-            if !self.text[self.cursor].is_whitespace() {
-                break;
-            }
-        }
+        self.take_while(U8::is_whitespace);
 
         TokenType::Whitespace
     }
 
     fn next_identifier(&mut self) -> TokenType {
-        loop {
-            self.cursor += 1;
-
-            if self.cursor == self.text.len() {
-                break;
-            }
-
-            if !self.text[self.cursor].is_identifier() {
-                break;
-            }
-        }
+        self.take_while(U8::is_identifier);
 
         TokenType::Identifier
     }
 
     fn next_number(&mut self) -> TokenType {
-        if self.text[self.cursor].is_0() {
-            if self.peek_next(U8::is_x) {
+        if self.this_char(U8::is_0) {
+            if self.next_char(U8::is_x) {
                 if self.next_box(U8::is_hex) {
                     return TokenType::Hexadecimal;
                 } else {
                     return TokenType::Error;
                 }
-            } else if self.peek_next(U8::is_b) {
+            } else if self.next_char(U8::is_b) {
                 if self.next_box(U8::is_bin) {
                     return TokenType::Binary;
                 } else {
                     return TokenType::Error;
                 }
-            } else if self.peek_next(U8::is_o) {
+            } else if self.next_char(U8::is_o) {
                 if self.next_box(U8::is_oct) {
                     return TokenType::Octal;
                 } else {
@@ -96,13 +76,11 @@ impl<'a> Lexer<'a> {
             return TokenType::Integer;
         }
 
-        let next_char = self.text[self.cursor];
-
-        if next_char.is_period() {
+        if self.this_char(U8::is_period) {
             return self.next_float();
-        } else if next_char.is_e() {
+        } else if self.this_char(U8::is_e) {
             return self.next_int_exponent();
-        } else if next_char.is_identifier() {
+        } else if self.this_char(U8::is_identifier) {
             return TokenType::Error;
         }
 
@@ -114,13 +92,15 @@ impl<'a> Lexer<'a> {
 
         if self.at_end() {
             return TokenType::Error;
-        } else if self.text[self.cursor].is_plus() {
+        }
+
+        if self.this_char(U8::is_plus) {
             self.cursor += 1;
 
-            if self.at_end() || !self.text[self.cursor].is_digit() {
+            if self.at_end() || !self.this_char(U8::is_digit) {
                 return TokenType::Error;
             }
-        } else if !self.text[self.cursor].is_digit() {
+        } else if !self.this_char(U8::is_digit) {
             return TokenType::Error;
         }
 
@@ -132,7 +112,7 @@ impl<'a> Lexer<'a> {
     fn next_float(&mut self) -> TokenType {
         self.cursor += 1;
 
-        if self.at_end() || !self.text[self.cursor].is_digit() {
+        if self.at_end() || !self.this_char(U8::is_digit) {
             return TokenType::Error;
         }
 
@@ -140,11 +120,9 @@ impl<'a> Lexer<'a> {
             return TokenType::Float;
         }
 
-        let next_char = self.text[self.cursor];
-
-        if next_char.is_e() {
+        if self.this_char(U8::is_e) {
             return self.next_float_exponent();
-        } else if next_char.is_identifier() {
+        } else if self.this_char(U8::is_identifier) {
             return TokenType::Error;
         }
 
@@ -156,13 +134,15 @@ impl<'a> Lexer<'a> {
 
         if self.at_end() {
             return TokenType::Error;
-        } else if self.text[self.cursor].is_additive() {
+        }
+
+        if self.this_char(U8::is_additive) {
             self.cursor += 1;
 
-            if self.at_end() || !self.text[self.cursor].is_digit() {
+            if self.at_end() || !self.this_char(U8::is_digit) {
                 return TokenType::Error;
             }
-        } else if !self.text[self.cursor].is_digit() {
+        } else if !self.this_char(U8::is_digit) {
             return TokenType::Error;
         }
 
@@ -173,8 +153,8 @@ impl<'a> Lexer<'a> {
 
     fn next_string(&mut self) -> TokenType {
         if self.cursor + 2 < self.text.len()
-            && self.text[self.cursor + 1].is_double_quote()
-            && self.text[self.cursor + 2].is_double_quote()
+            && self.next_char(U8::is_double_quote)
+            && self.next_nth_char(2, U8::is_double_quote)
         {
             self.cursor += 2;
 
@@ -194,11 +174,12 @@ impl<'a> Lexer<'a> {
                 return TokenType::Error;
             }
 
-            if self.text[self.cursor].is_double_quote()
-                && self.text[self.cursor + 1].is_double_quote()
-                && self.text[self.cursor + 2].is_double_quote()
+            if self.this_char(U8::is_double_quote)
+                && self.next_char(U8::is_double_quote)
+                && self.next_nth_char(2, U8::is_double_quote)
             {
                 self.cursor += 3;
+
                 break;
             }
         }
@@ -216,10 +197,9 @@ impl<'a> Lexer<'a> {
                 return TokenType::Error;
             }
 
-            if !self.text[self.cursor].is_backslash()
-                && self.text[self.cursor + 1].is_double_quote()
-            {
+            if !self.this_char(U8::is_backslash) && self.next_char(U8::is_double_quote) {
                 self.cursor += 2;
+
                 break;
             }
         }
@@ -227,14 +207,30 @@ impl<'a> Lexer<'a> {
         TokenType::SingleString
     }
 
+    #[inline(always)]
     fn at_end(&self) -> bool {
         self.cursor == self.text.len()
+    }
+
+    #[inline(always)]
+    fn this_char(&self, cond: impl Fn(&u8) -> bool) -> bool {
+        cond(&self.text[self.cursor])
+    }
+
+    #[inline(always)]
+    fn next_char(&self, cond: impl Fn(&u8) -> bool) -> bool {
+        self.cursor + 1 < self.text.len() && cond(&self.text[self.cursor + 1])
+    }
+
+    #[inline(always)]
+    fn next_nth_char(&self, n: usize, cond: impl Fn(&u8) -> bool) -> bool {
+        self.cursor + n < self.text.len() && cond(&self.text[self.cursor + n])
     }
 
     fn next_box(&mut self, cond: impl Fn(&u8) -> bool) -> bool {
         self.cursor += 2;
 
-        if self.at_end() || !cond(&self.text[self.cursor]) {
+        if self.at_end() || !self.this_char(&cond) {
             return false;
         }
 
@@ -242,17 +238,11 @@ impl<'a> Lexer<'a> {
             return true;
         }
 
-        let next_char = self.text[self.cursor];
-
-        if next_char.is_identifier() && !cond(&next_char) {
+        if self.this_char(U8::is_identifier) && !self.this_char(&cond) {
             return false;
         }
 
         true
-    }
-
-    fn peek_next(&self, cond: impl Fn(&u8) -> bool) -> bool {
-        self.cursor + 1 < self.text.len() && cond(&self.text[self.cursor + 1])
     }
 
     fn take_while(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {
@@ -361,7 +351,7 @@ mod tests {
             TokenType::MultiString,
         );
 
-        let mut lexer = Lexer::new("hello");
+        let mut lexer = Lexer::new("12345");
         let start = std::time::Instant::now();
 
         for _ in 0..10000000 {
@@ -379,10 +369,15 @@ mod tests {
 /*
   benchmarks:
 
-  "12345": 40ns
+  "12345": 27ns
+  "12e34": 31ns
+  "12e+3": 29ns
+  "1.234": 28ns
+  "1.2e3": 33ns
   "0b010": 55ns
   "0o123": 63ns
-  "hello": 31ns
+  "hello": 4ns
+  "     ": 4ns
   "   \n\t": 25ns
   "\"yup\"": 28ns
   "\"\"\"yup\"\"\"": 32ns

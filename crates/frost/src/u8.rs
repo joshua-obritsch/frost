@@ -18,10 +18,12 @@ pub(crate) trait U8 {
 }
 
 impl U8 for u8 {
+    #[inline(always)]
     fn is_0(&self) -> bool {
         *self == 48
     }
 
+    #[inline(always)]
     fn is_additive(&self) -> bool {
         *self == 43 || *self == 45
     }
@@ -39,6 +41,7 @@ impl U8 for u8 {
         *self == 48 || *self == 49 || *self == 95
     }
 
+    #[inline(always)]
     fn is_digit(&self) -> bool {
         *self >= 48 && *self <= 57 || *self == 95
     }
@@ -48,6 +51,7 @@ impl U8 for u8 {
         *self == 34
     }
 
+    #[inline(always)]
     fn is_e(&self) -> bool {
         *self == 69 || *self == 101
     }
@@ -75,10 +79,12 @@ impl U8 for u8 {
         *self >= 48 && *self <= 55 || *self == 95
     }
 
+    #[inline(always)]
     fn is_period(&self) -> bool {
         *self == 46
     }
 
+    #[inline(always)]
     fn is_plus(&self) -> bool {
         *self == 43
     }
