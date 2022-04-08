@@ -287,6 +287,7 @@ mod tests {
     fn lex_octal_literal() {
         check("0o537", TokenType::Octal);
         check("0o_265_103", TokenType::Octal);
+        check("0O123", TokenType::Octal);
     }
 
     #[test]
