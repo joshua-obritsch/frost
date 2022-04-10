@@ -294,6 +294,7 @@ mod tests {
     fn lex_hexadecimal_literal() {
         check("0xFF", TokenType::Hexadecimal);
         check("0x00_0A", TokenType::Hexadecimal);
+        check("0xFF12", TokenType::Hexadecimal);
     }
 
     #[test]
