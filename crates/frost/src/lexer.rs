@@ -311,6 +311,7 @@ mod tests {
         check("a", TokenType::Identifier);
         check("hello", TokenType::Identifier);
         check("my_name", TokenType::Identifier);
+        check("MyName", TokenType::Identifier);
         check("identifier", TokenType::Identifier);
     }
 
