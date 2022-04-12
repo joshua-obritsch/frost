@@ -310,6 +310,7 @@ mod tests {
     fn lex_identifier() {
         check("a", TokenType::Identifier);
         check("hello", TokenType::Identifier);
+        check("Hello", TokenType::Identifier);
         check("my_name", TokenType::Identifier);
         check("MyName", TokenType::Identifier);
         check("identifier", TokenType::Identifier);
