@@ -18,44 +18,116 @@ pub(crate) trait U8 {
 }
 
 impl U8 for u8 {
+    /// Determines if the given character is the digit _0_.
+    ///
+    /// Includes only the following variant:
+    /// - zero | '0' | 48
+    ///
+    /// Used in box literals.
+    ///
+    /// Note: _box_ stands for **b**inary, **o**ctal or he**x**adecimal.
     #[inline(always)]
     fn is_0(&self) -> bool {
         *self == 48
     }
 
+    /// Determines if the given character is an _additive_ symbol.
+    ///
+    /// Includes the following variants:
+    /// - plus  | '+' | 43
+    /// - minus | '-' | 45
+    ///
+    /// Used in numeric literals.
     #[inline(always)]
     fn is_additive(&self) -> bool {
         *self == 43 || *self == 45
     }
 
+    /// Determines if the given character is the letter _b_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - uppercase b | 'B' | 66
+    /// - lowercase b | 'b' | 98
+    ///
+    /// Used in binary literals.
+    #[inline(always)]
     fn is_b(&self) -> bool {
-        *self == 66 || *self == 98
+        *self == 98 || *self == 66
     }
 
+    /// Determines if the given character is the _backslash_.
+    ///
+    /// Includes only the following variant:
+    /// - backslash | '\'' | 92
+    ///
+    /// Used as the escape character in character and string literals.
     #[inline(always)]
     fn is_backslash(&self) -> bool {
         *self == 92
     }
 
+    /// Determines if the given character is a _binary_ digit.
+    ///
+    /// Includes the following variants:
+    /// - zero       | '0' | 48
+    /// - one        | '1' | 49
+    /// - underscore | '_' | 95
+    ///
+    /// Used in binary literals. Underscores are permitted.
+    #[inline(always)]
     fn is_bin(&self) -> bool {
         *self == 48 || *self == 49 || *self == 95
     }
 
+    /// Determines if the given character is a _digit_.
+    ///
+    /// Includes the following range:
+    /// - '0'..='9' | 48..=57
+    ///
+    /// Includes the following variant:
+    /// - underscore | '_' | 95
+    ///
+    /// Used in numeric literals. Underscores are permitted.
     #[inline(always)]
     fn is_digit(&self) -> bool {
         *self >= 48 && *self <= 57 || *self == 95
     }
 
+    /// Determines if the given character is the _double quote_.
+    ///
+    /// Includes only the following variant:
+    /// - double quote | '"' | 34
+    ///
+    /// Used as the delimiter for string literals.
     #[inline(always)]
     fn is_double_quote(&self) -> bool {
         *self == 34
     }
 
+    /// Determines if the given character is the letter _e_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - uppercase e | 'E' | 69
+    /// - lowercase e | 'e' | 101
+    ///
+    /// Used in numeric literals for scientific notation.
     #[inline(always)]
     fn is_e(&self) -> bool {
-        *self == 69 || *self == 101
+        *self == 101 || *self == 69
     }
 
+    /// Determines if the given character is a _hexadecimal_ digit.
+    ///
+    /// Includes the following ranges:
+    /// - '0'..='9' | 48..=57
+    /// - 'A'..='F' | 65..=70
+    /// - 'a'..='f' | 97..=102
+    ///
+    /// Includes the following variant:
+    /// - underscore | '_' | 95
+    ///
+    /// Used in hexadecimal literals. Underscore are permitted.
+    #[inline(always)]
     fn is_hex(&self) -> bool {
         *self >= 48 && *self <= 57
             || *self >= 65 && *self <= 70
@@ -63,38 +135,96 @@ impl U8 for u8 {
             || *self == 95
     }
 
+    /// Determines if the given character is valid in an _identifier_.
+    ///
+    /// Includes the following ranges:
+    /// - '0'..='9' | 48..=57
+    /// - 'A'..='Z' | 65..=90
+    /// - 'a'..='z' | 97..=122
+    ///
+    /// Includes the following variant:
+    /// - underscore | '_' | 95
+    ///
+    /// Used only for connecting characters. Underscores are permitted.
     #[inline(always)]
     fn is_identifier(&self) -> bool {
-        *self >= 65 && *self <= 90
-            || *self >= 97 && *self <= 122
+        *self >= 97 && *self <= 122
+            || *self >= 65 && *self <= 90
             || *self >= 48 && *self <= 57
             || *self == 95
     }
 
+    /// Determines if the given character is the letter _o_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - uppercase o | 'O' | 79
+    /// - lowercase o | 'o' | 111
+    ///
+    /// Used in octal literals.
+    #[inline(always)]
     fn is_o(&self) -> bool {
-        *self == 79 || *self == 111
+        *self == 111 || *self == 79
     }
 
+    /// Determines if the given character is an _octal_ digit.
+    ///
+    /// Includes the following range:
+    /// - '0'..='7' | 48..=55
+    ///
+    /// Includes the following variant:
+    /// - underscore | '_' | 95
+    ///
+    /// Used in octal literals. Underscores are permitted.
+    #[inline(always)]
     fn is_oct(&self) -> bool {
         *self >= 48 && *self <= 55 || *self == 95
     }
 
+    /// Determines if the given character is the _period_.
+    ///
+    /// Includes only the following variant:
+    /// - period | '.' | 46
+    ///
+    /// Used in floating-point literals.
     #[inline(always)]
     fn is_period(&self) -> bool {
         *self == 46
     }
 
+    /// Determines if the given character is the _plus_ symbol.
+    ///
+    /// Includes only the following variant:
+    /// - plus | '+' | 43
+    ///
+    /// Used in numeric literals.
     #[inline(always)]
     fn is_plus(&self) -> bool {
         *self == 43
     }
 
+    /// Determines if the given character is _whitespace_.
+    ///
+    /// Includes the following variants:
+    /// - horizontal tab  | '\t' | 9
+    /// - line feed       | '\n' | 10
+    /// - vertical tab    | '\v' | 11
+    /// - form feed       | '\f' | 12
+    /// - carriage return | '\r' | 13
+    /// - space           | ' '  | 32
     #[inline(always)]
     fn is_whitespace(&self) -> bool {
         *self == 32 || *self >= 9 && *self <= 13
     }
 
+    /// Determines if the given character is the letter _x_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - uppercase x | 'X' | 88
+    /// - lowercase x | 'x' | 120
+    ///
+    /// Used in hexadecimal literals.
+    #[inline(always)]
     fn is_x(&self) -> bool {
-        *self == 88 || *self == 120
+        *self == 120 || *self == 88
     }
 }
