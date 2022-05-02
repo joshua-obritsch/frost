@@ -37,20 +37,20 @@ impl<'a> Lexer<'a> {
     fn next_whitespace(&mut self) -> TokenType {
         self.take_while(U8::is_whitespace);
 
-        TokenType::Whitespace
+        TokenType::White
     }
 
     fn next_identifier(&mut self) -> TokenType {
         self.take_while(U8::is_identifier);
 
-        TokenType::Identifier
+        TokenType::Ident
     }
 
     fn next_number(&mut self) -> TokenType {
         if self.this_char(U8::is_0) {
             if self.next_char(U8::is_x) {
                 if self.next_box(U8::is_hex) {
-                    return TokenType::Hexadecimal;
+                    return TokenType::HexLit;
                 } else {
                     return TokenType::Error;
                 }
@@ -62,7 +62,7 @@ impl<'a> Lexer<'a> {
                 }
             } else if self.next_char(U8::is_o) {
                 if self.next_box(U8::is_oct) {
-                    return TokenType::Octal;
+                    return TokenType::OctLit;
                 } else {
                     return TokenType::Error;
                 }
@@ -70,7 +70,7 @@ impl<'a> Lexer<'a> {
         }
 
         if self.take_while(U8::is_digit).at_end() {
-            return TokenType::Integer;
+            return TokenType::IntLit;
         }
 
         if self.this_char(U8::is_period) {
@@ -81,7 +81,7 @@ impl<'a> Lexer<'a> {
             return TokenType::Error;
         }
 
-        TokenType::Integer
+        TokenType::IntLit
     }
 
     fn next_int_exponent(&mut self) -> TokenType {
@@ -103,7 +103,7 @@ impl<'a> Lexer<'a> {
 
         self.take_while(U8::is_digit);
 
-        TokenType::Integer
+        TokenType::IntLit
     }
 
     fn next_float(&mut self) -> TokenType {
@@ -114,7 +114,7 @@ impl<'a> Lexer<'a> {
         }
 
         if self.take_while(U8::is_digit).at_end() {
-            return TokenType::Float;
+            return TokenType::FloatLit;
         }
 
         if self.this_char(U8::is_e) {
@@ -123,7 +123,7 @@ impl<'a> Lexer<'a> {
             return TokenType::Error;
         }
 
-        TokenType::Float
+        TokenType::FloatLit
     }
 
     fn next_float_exponent(&mut self) -> TokenType {
@@ -145,7 +145,7 @@ impl<'a> Lexer<'a> {
 
         self.take_while(U8::is_digit);
 
-        TokenType::Float
+        TokenType::FloatLit
     }
 
     fn next_string(&mut self) -> TokenType {
@@ -181,7 +181,7 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        TokenType::MultiString
+        TokenType::TextLit
     }
 
     fn next_singleline_string(&mut self) -> TokenType {
@@ -201,7 +201,7 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        TokenType::SingleString
+        TokenType::StrLit
     }
 
     #[inline(always)]
@@ -269,12 +269,12 @@ mod tests {
 
     #[test]
     fn lex_integer_literal() {
-        check("0", TokenType::Integer);
-        check("42", TokenType::Integer);
-        check("9000", TokenType::Integer);
-        check("12_000", TokenType::Integer);
-        check("5e3", TokenType::Integer);
-        check("235e+12", TokenType::Integer);
+        check("0", TokenType::IntLit);
+        check("42", TokenType::IntLit);
+        check("9000", TokenType::IntLit);
+        check("12_000", TokenType::IntLit);
+        check("5e3", TokenType::IntLit);
+        check("235e+12", TokenType::IntLit);
     }
 
     #[test]
@@ -285,42 +285,42 @@ mod tests {
 
     #[test]
     fn lex_octal_literal() {
-        check("0o537", TokenType::Octal);
-        check("0o_265_103", TokenType::Octal);
-        check("0O123", TokenType::Octal);
+        check("0o537", TokenType::OctLit);
+        check("0o_265_103", TokenType::OctLit);
+        check("0O123", TokenType::OctLit);
     }
 
     #[test]
     fn lex_hexadecimal_literal() {
-        check("0xFF", TokenType::Hexadecimal);
-        check("0x00_0A", TokenType::Hexadecimal);
-        check("0xFF12", TokenType::Hexadecimal);
+        check("0xFF", TokenType::HexLit);
+        check("0x00_0A", TokenType::HexLit);
+        check("0xFF12", TokenType::HexLit);
     }
 
     #[test]
     fn lex_floating_point_literal() {
-        check("3.14", TokenType::Float);
-        check("0.123_456", TokenType::Float);
-        check("6.022e23", TokenType::Float);
-        check("6.022e+23", TokenType::Float);
-        check("1.602e-19", TokenType::Float);
+        check("3.14", TokenType::FloatLit);
+        check("0.123_456", TokenType::FloatLit);
+        check("6.022e23", TokenType::FloatLit);
+        check("6.022e+23", TokenType::FloatLit);
+        check("1.602e-19", TokenType::FloatLit);
     }
 
     #[test]
     fn lex_identifier() {
-        check("a", TokenType::Identifier);
-        check("hello", TokenType::Identifier);
-        check("Hello", TokenType::Identifier);
-        check("my_name", TokenType::Identifier);
-        check("MyName", TokenType::Identifier);
-        check("identifier", TokenType::Identifier);
-        check("hi123", TokenType::Identifier);
+        check("a", TokenType::Ident);
+        check("hello", TokenType::Ident);
+        check("Hello", TokenType::Ident);
+        check("my_name", TokenType::Ident);
+        check("MyName", TokenType::Ident);
+        check("identifier", TokenType::Ident);
+        check("hi123", TokenType::Ident);
     }
 
     #[test]
     fn lex_whitespace() {
-        check("   ", TokenType::Whitespace);
-        check("  \n ", TokenType::Whitespace);
+        check("   ", TokenType::White);
+        check("  \n ", TokenType::White);
     }
 
     #[test]
@@ -338,11 +338,11 @@ mod tests {
 
     #[test]
     fn lex_singleline_string_literal() {
-        check(r#""Hello!""#, TokenType::SingleString);
-        check(r#""How are you?""#, TokenType::SingleString);
-        check(r#""🙈🙉🙊""#, TokenType::SingleString);
-        check(r#""this\n\t\"that\"""#, TokenType::SingleString);
-        check(r#""\u{1F648}\u{1F649}\u{1F64A}""#, TokenType::SingleString);
+        check(r#""Hello!""#, TokenType::StrLit);
+        check(r#""How are you?""#, TokenType::StrLit);
+        check(r#""🙈🙉🙊""#, TokenType::StrLit);
+        check(r#""this\n\t\"that\"""#, TokenType::StrLit);
+        check(r#""\u{1F648}\u{1F649}\u{1F64A}""#, TokenType::StrLit);
     }
 
     #[test]
@@ -352,7 +352,7 @@ mod tests {
                create "multiline strings" which
                can have unescaped quotes and newlines.
                """"#,
-            TokenType::MultiString,
+            TokenType::TextLit,
         );
     }
 }
