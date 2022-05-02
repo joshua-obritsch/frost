@@ -281,6 +281,8 @@ mod tests {
     fn lex_binary_literal() {
         check("0b10101010", TokenType::BinLit);
         check("0b_0101_0101", TokenType::BinLit);
+        check("0B11110000", TokenType::BinLit);
+        check("0B_0000_1111", TokenType::BinLit);
     }
 
     #[test]
@@ -288,13 +290,15 @@ mod tests {
         check("0o537", TokenType::OctLit);
         check("0o_265_103", TokenType::OctLit);
         check("0O123", TokenType::OctLit);
+        check("0O_654_321", TokenType::OctLit);
     }
 
     #[test]
     fn lex_hexadecimal_literal() {
         check("0xFF", TokenType::HexLit);
-        check("0x00_0A", TokenType::HexLit);
-        check("0xFF12", TokenType::HexLit);
+        check("0x_00_0A", TokenType::HexLit);
+        check("0XFF12", TokenType::HexLit);
+        check("0X_A5_2E", TokenType::HexLit);
     }
 
     #[test]
@@ -304,6 +308,7 @@ mod tests {
         check("6.022e23", TokenType::FloatLit);
         check("6.022e+23", TokenType::FloatLit);
         check("1.602e-19", TokenType::FloatLit);
+        check("1.602_176_634e-19", TokenType::FloatLit);
     }
 
     #[test]
