@@ -56,7 +56,7 @@ impl<'a> Lexer<'a> {
                 }
             } else if self.next_char(U8::is_b) {
                 if self.next_box(U8::is_bin) {
-                    return TokenType::Binary;
+                    return TokenType::BinLit;
                 } else {
                     return TokenType::Error;
                 }
@@ -279,8 +279,8 @@ mod tests {
 
     #[test]
     fn lex_binary_literal() {
-        check("0b10101010", TokenType::Binary);
-        check("0b_0101_0101", TokenType::Binary);
+        check("0b10101010", TokenType::BinLit);
+        check("0b_0101_0101", TokenType::BinLit);
     }
 
     #[test]
