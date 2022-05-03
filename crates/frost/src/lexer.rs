@@ -20,6 +20,7 @@ impl<'a> Lexer<'a> {
             65..=90 | 97..=122 | 95 => self.next_identifier(),
             48..=57 => self.next_number(),
             34 => self.next_string(),
+            39 => self.next_character(),
             40 => TokenType::LeftParen,
             41 => TokenType::RightParen,
             44 => TokenType::Comma,
@@ -202,6 +203,14 @@ impl<'a> Lexer<'a> {
         }
 
         TokenType::StrLit
+    }
+
+    fn next_character(&mut self) -> TokenType {
+        loop {
+            self.cursor += 1;
+        }
+
+        TokenType::CharLit
     }
 
     #[inline(always)]
