@@ -16,11 +16,11 @@ impl<'a> Lexer<'a> {
 
     pub fn next(&mut self) -> TokenType {
         match self.text[self.cursor] {
-            32 | 9..=13 => self.next_whitespace(),
-            65..=90 | 97..=122 | 95 => self.next_identifier(),
-            48..=57 => self.next_number(),
-            34 => self.next_string(),
-            39 => self.next_character(),
+            32 | 9..=13 => self.eat_whitespace(),
+            65..=90 | 97..=122 | 95 => self.eat_identifier(),
+            48..=57 => self.eat_number_literal(),
+            34 => self.eat_string_literal(),
+            39 => self.eat_char_literal(),
             40 => TokenType::LeftParen,
             41 => TokenType::RightParen,
             44 => TokenType::Comma,
@@ -35,34 +35,37 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn next_whitespace(&mut self) -> TokenType {
+    /// Consumes subsequent whitespace characters.
+    fn eat_whitespace(&mut self) -> TokenType {
         self.take_while(U8::is_whitespace);
 
         TokenType::White
     }
 
-    fn next_identifier(&mut self) -> TokenType {
+    /// Consumes subsequent characters in an identifier.
+    fn eat_identifier(&mut self) -> TokenType {
         self.take_while(U8::is_identifier);
 
         TokenType::Ident
     }
 
-    fn next_number(&mut self) -> TokenType {
-        if self.this_char(U8::is_0) {
-            if self.next_char(U8::is_x) {
-                if self.next_box(U8::is_hex) {
+    /// Consumes subsequent characters in a number literal.
+    fn eat_number_literal(&mut self) -> TokenType {
+        if self.this_byte(U8::is_0) {
+            if self.next_byte(U8::is_x) {
+                if self.eat_box_literal(U8::is_hex) {
                     return TokenType::HexLit;
                 } else {
                     return TokenType::Error;
                 }
-            } else if self.next_char(U8::is_b) {
-                if self.next_box(U8::is_bin) {
+            } else if self.next_byte(U8::is_b) {
+                if self.eat_box_literal(U8::is_bin) {
                     return TokenType::BinLit;
                 } else {
                     return TokenType::Error;
                 }
-            } else if self.next_char(U8::is_o) {
-                if self.next_box(U8::is_oct) {
+            } else if self.next_byte(U8::is_o) {
+                if self.eat_box_literal(U8::is_oct) {
                     return TokenType::OctLit;
                 } else {
                     return TokenType::Error;
@@ -74,31 +77,32 @@ impl<'a> Lexer<'a> {
             return TokenType::IntLit;
         }
 
-        if self.this_char(U8::is_period) {
-            return self.next_float();
-        } else if self.this_char(U8::is_e) {
-            return self.next_int_exponent();
-        } else if self.this_char(U8::is_identifier) {
+        if self.this_byte(U8::is_period) {
+            return self.eat_float_literal();
+        } else if self.this_byte(U8::is_e) {
+            return self.eat_int_exponent();
+        } else if self.this_byte(U8::is_identifier) {
             return TokenType::Error;
         }
 
         TokenType::IntLit
     }
 
-    fn next_int_exponent(&mut self) -> TokenType {
+    /// Consumes subsequent characters in an integer literal exponent.
+    fn eat_int_exponent(&mut self) -> TokenType {
         self.cursor += 1;
 
         if self.at_end() {
             return TokenType::Error;
         }
 
-        if self.this_char(U8::is_plus) {
+        if self.this_byte(U8::is_plus) {
             self.cursor += 1;
 
-            if self.at_end() || !self.this_char(U8::is_digit) {
+            if self.at_end() || !self.this_byte(U8::is_digit) {
                 return TokenType::Error;
             }
-        } else if !self.this_char(U8::is_digit) {
+        } else if !self.this_byte(U8::is_digit) {
             return TokenType::Error;
         }
 
@@ -107,10 +111,11 @@ impl<'a> Lexer<'a> {
         TokenType::IntLit
     }
 
-    fn next_float(&mut self) -> TokenType {
+    /// Consumes subsequent characters in a floating-point literal.
+    fn eat_float_literal(&mut self) -> TokenType {
         self.cursor += 1;
 
-        if self.at_end() || !self.this_char(U8::is_digit) {
+        if self.at_end() || !self.this_byte(U8::is_digit) {
             return TokenType::Error;
         }
 
@@ -118,29 +123,30 @@ impl<'a> Lexer<'a> {
             return TokenType::FloatLit;
         }
 
-        if self.this_char(U8::is_e) {
-            return self.next_float_exponent();
-        } else if self.this_char(U8::is_identifier) {
+        if self.this_byte(U8::is_e) {
+            return self.eat_float_exponent();
+        } else if self.this_byte(U8::is_identifier) {
             return TokenType::Error;
         }
 
         TokenType::FloatLit
     }
 
-    fn next_float_exponent(&mut self) -> TokenType {
+    /// Consumes subsequent characters in a floating-point literal exponent.
+    fn eat_float_exponent(&mut self) -> TokenType {
         self.cursor += 1;
 
         if self.at_end() {
             return TokenType::Error;
         }
 
-        if self.this_char(U8::is_additive) {
+        if self.this_byte(U8::is_additive) {
             self.cursor += 1;
 
-            if self.at_end() || !self.this_char(U8::is_digit) {
+            if self.at_end() || !self.this_byte(U8::is_digit) {
                 return TokenType::Error;
             }
-        } else if !self.this_char(U8::is_digit) {
+        } else if !self.this_byte(U8::is_digit) {
             return TokenType::Error;
         }
 
@@ -149,20 +155,22 @@ impl<'a> Lexer<'a> {
         TokenType::FloatLit
     }
 
-    fn next_string(&mut self) -> TokenType {
+    /// Consumes subsequent characters in a string literal.
+    fn eat_string_literal(&mut self) -> TokenType {
         if self.cursor + 2 < self.text.len()
-            && self.next_char(U8::is_double_quote)
-            && self.next_nth_char(2, U8::is_double_quote)
+            && self.next_byte(U8::is_double_quote)
+            && self.next_nth_byte(2, U8::is_double_quote)
         {
             self.cursor += 2;
 
-            return self.next_multiline_string();
+            return self.eat_multiline_string_literal();
         }
 
-        self.next_singleline_string()
+        self.eat_single_line_string_literal()
     }
 
-    fn next_multiline_string(&mut self) -> TokenType {
+    /// Consumes subsequent characters in a multiline string literal.
+    fn eat_multiline_string_literal(&mut self) -> TokenType {
         loop {
             self.cursor += 1;
 
@@ -172,9 +180,9 @@ impl<'a> Lexer<'a> {
                 return TokenType::Error;
             }
 
-            if self.this_char(U8::is_double_quote)
-                && self.next_char(U8::is_double_quote)
-                && self.next_nth_char(2, U8::is_double_quote)
+            if self.this_byte(U8::is_double_quote)
+                && self.next_byte(U8::is_double_quote)
+                && self.next_nth_byte(2, U8::is_double_quote)
             {
                 self.cursor += 3;
 
@@ -185,7 +193,8 @@ impl<'a> Lexer<'a> {
         TokenType::TextLit
     }
 
-    fn next_singleline_string(&mut self) -> TokenType {
+    /// Consumes subsequent characters in a single-line string literal.
+    fn eat_single_line_string_literal(&mut self) -> TokenType {
         loop {
             self.cursor += 1;
 
@@ -195,7 +204,7 @@ impl<'a> Lexer<'a> {
                 return TokenType::Error;
             }
 
-            if !self.this_char(U8::is_backslash) && self.next_char(U8::is_double_quote) {
+            if !self.this_byte(U8::is_backslash) && self.next_byte(U8::is_double_quote) {
                 self.cursor += 2;
 
                 break;
@@ -205,7 +214,8 @@ impl<'a> Lexer<'a> {
         TokenType::StrLit
     }
 
-    fn next_character(&mut self) -> TokenType {
+    /// Consumes subsequent characters in a character literal.
+    fn eat_char_literal(&mut self) -> TokenType {
         loop {
             self.cursor += 1;
         }
@@ -213,30 +223,34 @@ impl<'a> Lexer<'a> {
         TokenType::CharLit
     }
 
+    /// Determines if the cursor has reached the end of the byte stream.
     #[inline(always)]
     fn at_end(&self) -> bool {
         self.cursor == self.text.len()
     }
 
     #[inline(always)]
-    fn this_char(&self, cond: impl Fn(&u8) -> bool) -> bool {
+    fn this_byte(&self, cond: impl Fn(&u8) -> bool) -> bool {
         cond(&self.text[self.cursor])
     }
 
     #[inline(always)]
-    fn next_char(&self, cond: impl Fn(&u8) -> bool) -> bool {
+    fn next_byte(&self, cond: impl Fn(&u8) -> bool) -> bool {
         self.cursor + 1 < self.text.len() && cond(&self.text[self.cursor + 1])
     }
 
     #[inline(always)]
-    fn next_nth_char(&self, n: usize, cond: impl Fn(&u8) -> bool) -> bool {
+    fn next_nth_byte(&self, n: usize, cond: impl Fn(&u8) -> bool) -> bool {
         self.cursor + n < self.text.len() && cond(&self.text[self.cursor + n])
     }
 
-    fn next_box(&mut self, cond: impl Fn(&u8) -> bool) -> bool {
+    /// Consumes subsequent characters in a box literal.
+    ///
+    /// Note: _box_ stands for **b**inary, **o**ctal or he**x**adecimal.
+    fn eat_box_literal(&mut self, cond: impl Fn(&u8) -> bool) -> bool {
         self.cursor += 2;
 
-        if self.at_end() || !self.this_char(&cond) {
+        if self.at_end() || !self.this_byte(&cond) {
             return false;
         }
 
@@ -244,13 +258,14 @@ impl<'a> Lexer<'a> {
             return true;
         }
 
-        if self.this_char(U8::is_identifier) && !self.this_char(&cond) {
+        if self.this_byte(U8::is_identifier) && !self.this_byte(&cond) {
             return false;
         }
 
         true
     }
 
+    /// Consumes characters while a given condition is `true`.
     fn take_while(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {
         loop {
             self.cursor += 1;
@@ -366,7 +381,7 @@ mod tests {
                create "multiline strings" which
                can have unescaped quotes and newlines.
                """"#,
-            TokenType::TextLit,
+            TokenType::BlockStrLit,
         );
     }
 }
