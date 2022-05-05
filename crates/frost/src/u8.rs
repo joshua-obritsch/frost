@@ -13,12 +13,15 @@ pub(crate) trait U8 {
     fn is_oct(&self) -> bool;
     fn is_period(&self) -> bool;
     fn is_plus(&self) -> bool;
+    fn is_single_quote(&self) -> bool;
+    fn is_u(&self) -> bool;
+    fn is_unicode(&self) -> bool;
     fn is_whitespace(&self) -> bool;
     fn is_x(&self) -> bool;
 }
 
 impl U8 for u8 {
-    /// Determines if the given character is the digit _0_.
+    /// Determines if the given byte is the digit _0_.
     ///
     /// Includes only the following variant:
     /// - zero | '0' | 48
@@ -31,7 +34,7 @@ impl U8 for u8 {
         *self == 48
     }
 
-    /// Determines if the given character is an _additive_ symbol.
+    /// Determines if the given byte is an _additive_ symbol.
     ///
     /// Includes the following variants:
     /// - plus  | '+' | 43
@@ -43,7 +46,7 @@ impl U8 for u8 {
         *self == 43 || *self == 45
     }
 
-    /// Determines if the given character is the letter _b_.
+    /// Determines if the given byte is the letter _b_.
     ///
     /// Includes both upper- and lowercase variants:
     /// - uppercase b | 'B' | 66
@@ -55,7 +58,7 @@ impl U8 for u8 {
         *self == 98 || *self == 66
     }
 
-    /// Determines if the given character is the _backslash_.
+    /// Determines if the given byte is the _backslash_.
     ///
     /// Includes only the following variant:
     /// - backslash | '\'' | 92
@@ -66,7 +69,7 @@ impl U8 for u8 {
         *self == 92
     }
 
-    /// Determines if the given character is a _binary_ digit.
+    /// Determines if the given byte is a _binary_ digit.
     ///
     /// Includes the following variants:
     /// - zero       | '0' | 48
@@ -79,7 +82,7 @@ impl U8 for u8 {
         *self == 48 || *self == 49 || *self == 95
     }
 
-    /// Determines if the given character is a _digit_.
+    /// Determines if the given byte is a _digit_.
     ///
     /// Includes the following range:
     /// - '0'..='9' | 48..=57
@@ -93,7 +96,7 @@ impl U8 for u8 {
         *self >= 48 && *self <= 57 || *self == 95
     }
 
-    /// Determines if the given character is the _double quote_.
+    /// Determines if the given byte is the _double quote_.
     ///
     /// Includes only the following variant:
     /// - double quote | '"' | 34
@@ -104,7 +107,7 @@ impl U8 for u8 {
         *self == 34
     }
 
-    /// Determines if the given character is the letter _e_.
+    /// Determines if the given byte is the letter _e_.
     ///
     /// Includes both upper- and lowercase variants:
     /// - uppercase e | 'E' | 69
@@ -116,7 +119,7 @@ impl U8 for u8 {
         *self == 101 || *self == 69
     }
 
-    /// Determines if the given character is a _hexadecimal_ digit.
+    /// Determines if the given byte is a _hexadecimal_ digit.
     ///
     /// Includes the following ranges:
     /// - '0'..='9' | 48..=57
@@ -135,7 +138,7 @@ impl U8 for u8 {
             || *self == 95
     }
 
-    /// Determines if the given character is valid in an _identifier_.
+    /// Determines if the given byte is valid in an _identifier_.
     ///
     /// Includes the following ranges:
     /// - '0'..='9' | 48..=57
@@ -145,7 +148,7 @@ impl U8 for u8 {
     /// Includes the following variant:
     /// - underscore | '_' | 95
     ///
-    /// Used only for connecting characters. Underscores are permitted.
+    /// Used only for connecting bytes. Underscores are permitted.
     #[inline(always)]
     fn is_identifier(&self) -> bool {
         *self >= 97 && *self <= 122
@@ -154,7 +157,7 @@ impl U8 for u8 {
             || *self == 95
     }
 
-    /// Determines if the given character is the letter _o_.
+    /// Determines if the given byte is the letter _o_.
     ///
     /// Includes both upper- and lowercase variants:
     /// - uppercase o | 'O' | 79
@@ -166,7 +169,7 @@ impl U8 for u8 {
         *self == 111 || *self == 79
     }
 
-    /// Determines if the given character is an _octal_ digit.
+    /// Determines if the given byte is an _octal_ digit.
     ///
     /// Includes the following range:
     /// - '0'..='7' | 48..=55
@@ -180,7 +183,7 @@ impl U8 for u8 {
         *self >= 48 && *self <= 55 || *self == 95
     }
 
-    /// Determines if the given character is the _period_.
+    /// Determines if the given byte is the _period_.
     ///
     /// Includes only the following variant:
     /// - period | '.' | 46
@@ -191,7 +194,7 @@ impl U8 for u8 {
         *self == 46
     }
 
-    /// Determines if the given character is the _plus_ symbol.
+    /// Determines if the given byte is the _plus_ symbol.
     ///
     /// Includes only the following variant:
     /// - plus | '+' | 43
@@ -200,6 +203,37 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_plus(&self) -> bool {
         *self == 43
+    }
+
+    /// Determines if the given byte is the _single quote_.
+    ///
+    /// Includes only the following variant:
+    /// - single quote | '\'' | 39
+    ///
+    /// Used as the delimiter for character literals.
+    #[inline(always)]
+    fn is_single_quote(&self) -> bool {
+        *self == 39
+    }
+
+    /// Determines if the given byte is the letter _u_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - uppercase u | 'U' | 85
+    /// - lowercase u | 'u' | 117
+    ///
+    /// Used in character literals.
+    #[inline(always)]
+    fn is_u(&self) -> bool {
+        *self == 117 || *self == 85
+    }
+
+    /// Determines if the given byte is _unicode_.
+    ///
+    /// Used in character literals.
+    #[inline(always)]
+    fn is_unicode(&self) -> bool {
+        *self > 127
     }
 
     /// Determines if the given character is _whitespace_.

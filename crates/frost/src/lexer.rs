@@ -15,7 +15,7 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Retrieves the next token.
+    /// Retrieves the next token in the stream.
     pub fn next(&mut self) -> TokenType {
         match self.text[self.cursor] {
             32 | 9..=13 => self.eat_whitespace(),
@@ -39,64 +39,171 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the subsequent bytes in a character literal.
     fn eat_char_literal(&mut self) -> TokenType {
-        loop {
+        // Consumes byte.
+        self.cursor += 1;
+
+        // Errors if end of stream.
+        if self.end_of_stream() {
+            return TokenType::Error;
+        // Errors if closing delimiter found prematurely.
+        } else if self.this_byte().is_single_quote() {
+            return TokenType::Error;
+        // Determines if current byte is backslash.
+        } else if self.this_byte().is_backslash() {
+            // Consumes byte.
             self.cursor += 1;
+
+            // Errors if end of stream.
+            if self.end_of_stream() {
+                return TokenType::Error;
+            // Determines if current byte is 'U' or 'u'.
+            } else if self.this_byte().is_u() {
+                todo!();
+            }
+
+            // Consumes byte.
+            self.cursor += 1;
+
+            // Errors if end of stream.
+            if self.end_of_stream() {
+                return TokenType::Error;
+                // Determines if closing delimiter found.
+            } else if self.this_byte().is_single_quote() {
+                // Consumes byte.
+                self.cursor += 1;
+
+                return TokenType::CharLit;
+            }
+        // Determines if byte is unicode.
+        } else if self.this_byte().is_unicode() {
+            return self.eat_unicode_character();
         }
 
-        TokenType::CharLit
+        // Consumes byte.
+        self.cursor += 1;
+
+        // Determines if closing delimiter found.
+        if self.this_byte().is_single_quote() {
+            // Consumes byte.
+            self.cursor += 1;
+
+            return TokenType::CharLit;
+        }
+
+        TokenType::Error
+    }
+
+    /// Consumes the subsequent bytes in a unicode character.
+    fn eat_unicode_character(&mut self) -> TokenType {
+        todo!();
     }
 
     /// Consumes the subsequent bytes in a number literal.
     fn eat_number_literal(&mut self) -> TokenType {
-        // Determines if current byte is '0'.
-        if self.this_byte(U8::is_0) {
-            // Determines if next byte is 'X' or 'x'.
-            if self.next_byte(U8::is_x) {
-                // Consumes subsequent hexadecimal digits.
-                if self.eat_box_literal(U8::is_hex) {
-                    return TokenType::HexLit;
-                // Errors on invalid hexadecimal digit.
-                } else {
-                    return TokenType::Error;
-                }
-            // Determines if next byte is 'B' or 'b'.
-            } else if self.next_byte(U8::is_b) {
-                // Consumes subsequent binary digits.
-                if self.eat_box_literal(U8::is_bin) {
-                    return TokenType::BinLit;
-                // Errors on invalid binary digit.
-                } else {
-                    return TokenType::Error;
-                }
-            // Determines if next byte is 'O' or 'o'.
-            } else if self.next_byte(U8::is_o) {
-                // Consumes subsequent octal digits.
-                if self.eat_box_literal(U8::is_oct) {
-                    return TokenType::OctLit;
-                // Errors on invalid octal digit.
-                } else {
-                    return TokenType::Error;
+        // Determines if byte is '0'.
+        if self.this_byte().is_0() {
+            // Consumes byte.
+            self.take_byte();
+
+            // Determines if stream is not exhausted.
+            if !self.end_of_stream() {
+                // Returns hexadecimal literal if byte is 'X' or 'x'.
+                if self.this_byte().is_x() {
+                    return self.take_hexadecimal_literal();
+                // Returns binary literal if byte is 'B' or 'b'.
+                } else if self.this_byte().is_b() {
+                    return self.take_binary_literal();
+                // Returns octal literal if byte is 'O' or 'o'.
+                } else if self.this_byte().is_o() {
+                    return self.take_octal_literal();
                 }
             }
+
+            // Releases byte.
+            self.free_byte();
         }
 
-        // Consumes subsequent digits and determines if end of stream.
-        if self.take_while(U8::is_digit).at_end() {
+        // Consumes subsequent digits.
+        self.take_while(U8::is_digit);
+
+        // Returns integer literal if stream is exhausted.
+        if self.end_of_stream() {
             return TokenType::IntLit;
-        }
-
-        // Determines if current byte is period.
-        if self.this_byte(U8::is_period) {
+        // Returns floating-point literal if byte is period.
+        } else if self.this_byte().is_period() {
             return self.eat_float_literal();
-        // Determines if current byte is 'E' or 'e'.
-        } else if self.this_byte(U8::is_e) {
+        // Returns integer literal with exponent if byte is 'E' or 'e'.
+        } else if self.this_byte().is_e() {
             return self.eat_int_exponent();
-        // Determines if current byte is identifier.
-        } else if self.this_byte(U8::is_identifier) {
+        // Errors if current byte is invalid.
+        } else if self.this_byte().is_identifier() {
             return TokenType::Error;
         }
 
         TokenType::IntLit
+    }
+
+    /// Consumes the subsequent bytes in a binary literal.
+    fn take_binary_literal(&mut self) -> TokenType {
+        // Errors if stream is exhausted prematurely.
+        // Example: [ '0', 'b', EOF ]
+        if self.end_of_stream() {
+            return TokenType::Error;
+        }
+
+        loop {
+            // Consumes byte.
+            self.take_byte();
+
+            // Breaks if stream is exhausted or byte is not binary digit.
+            if self.end_of_stream() || !self.this_byte().is_bin() {
+                break;
+            }
+        }
+
+        TokenType::BinLit
+    }
+
+    /// Consumes the subsequent bytes in an octal literal.
+    fn take_octal_literal(&mut self) -> TokenType {
+        // Errors if stream is exhausted prematurely.
+        // Example: [ '0', 'o', EOF ]
+        if self.end_of_stream() {
+            return TokenType::Error;
+        }
+
+        loop {
+            // Consumes byte.
+            self.take_byte();
+
+            // Breaks if stream is exhausted or byte is not octal digit.
+            if self.end_of_stream() || !self.this_byte().is_oct() {
+                break;
+            }
+        }
+
+        TokenType::OctLit
+    }
+
+    /// Consumes the subsequent bytes in a hexadecimal literal.
+    fn take_hexadecimal_literal(&mut self) -> TokenType {
+        // Errors if stream is exhausted prematurely.
+        // Example: [ '0', 'x', EOF ]
+        if self.end_of_stream() {
+            return TokenType::Error;
+        }
+
+        loop {
+            // Consumes byte.
+            self.take_byte();
+
+            // Breaks if stream is exhausted or byte is not hexadecimal digit.
+            if self.end_of_stream() || !self.this_byte().is_hex() {
+                break;
+            }
+        }
+
+        TokenType::HexLit
     }
 
     /// Consumes the subsequent bytes in an integer literal exponent.
@@ -105,21 +212,21 @@ impl<'a> Lexer<'a> {
         self.cursor += 1;
 
         // Determines if end of stream.
-        if self.at_end() {
+        if self.end_of_stream() {
             return TokenType::Error;
         }
 
         // Determines if current byte is plus.
-        if self.this_byte(U8::is_plus) {
+        if self.this_byte().is_plus() {
             // Consumes byte.
             self.cursor += 1;
 
             // Determines if end of stream or current byte is not digit.
-            if self.at_end() || !self.this_byte(U8::is_digit) {
+            if self.end_of_stream() || !self.this_byte().is_digit() {
                 return TokenType::Error;
             }
         // Determines if current byte is not digit.
-        } else if !self.this_byte(U8::is_digit) {
+        } else if !self.this_byte().is_digit() {
             return TokenType::Error;
         }
 
@@ -133,21 +240,21 @@ impl<'a> Lexer<'a> {
     ///
     /// Note: _box_ stands for **b**inary, **o**ctal or he**x**adecimal.
     fn eat_box_literal(&mut self, cond: impl Fn(&u8) -> bool) -> bool {
-        // Consumes prefix.
-        self.cursor += 2;
+        // Consumes byte.
+        self.take_byte();
 
-        // Determines if end of stream or byte does not meet given condition.
-        if self.at_end() || !self.this_byte(&cond) {
+        // Determines if stream is exhausted or byte does not meet given condition.
+        if self.end_of_stream() || !cond(&self.this_byte()) {
             return false;
         }
 
         // Consumes subsequent bytes and determines if end of stream.
-        if self.take_while(&cond).at_end() {
+        if self.take_while(&cond).end_of_stream() {
             return true;
         }
 
         // Determines if byte is identifier and does not meet given condition.
-        if self.this_byte(U8::is_identifier) && !self.this_byte(&cond) {
+        if self.this_byte().is_identifier() && !cond(&self.this_byte()) {
             return false;
         }
 
@@ -160,20 +267,20 @@ impl<'a> Lexer<'a> {
         self.cursor += 1;
 
         // Determines if end of stream or byte is not digit.
-        if self.at_end() || !self.this_byte(U8::is_digit) {
+        if self.end_of_stream() || !self.this_byte().is_digit() {
             return TokenType::Error;
         }
 
         // Consumes subsequent digits and determines if end of stream.
-        if self.take_while(U8::is_digit).at_end() {
+        if self.take_while(U8::is_digit).end_of_stream() {
             return TokenType::FloatLit;
         }
 
         // Determines if current byte is 'E' or 'e'.
-        if self.this_byte(U8::is_e) {
+        if self.this_byte().is_e() {
             return self.eat_float_exponent();
         // Determines if current byte is identifier.
-        } else if self.this_byte(U8::is_identifier) {
+        } else if self.this_byte().is_identifier() {
             return TokenType::Error;
         }
 
@@ -186,21 +293,21 @@ impl<'a> Lexer<'a> {
         self.cursor += 1;
 
         // Determines if end of stream.
-        if self.at_end() {
+        if self.end_of_stream() {
             return TokenType::Error;
         }
 
         // Determines if current byte is additive.
-        if self.this_byte(U8::is_additive) {
+        if self.this_byte().is_additive() {
             // Consumes byte.
             self.cursor += 1;
 
             // Determines if end of stream or current byte is not digit.
-            if self.at_end() || !self.this_byte(U8::is_digit) {
+            if self.end_of_stream() || !self.this_byte().is_digit() {
                 return TokenType::Error;
             }
         // Determines if current byte is not digit.
-        } else if !self.this_byte(U8::is_digit) {
+        } else if !self.this_byte().is_digit() {
             return TokenType::Error;
         }
 
@@ -240,7 +347,7 @@ impl<'a> Lexer<'a> {
             }
 
             // Consumes closing delimiter if found.
-            if !self.this_byte(U8::is_backslash) && self.next_byte(U8::is_double_quote) {
+            if !self.this_byte().is_backslash() && self.next_byte(U8::is_double_quote) {
                 self.cursor += 2;
 
                 break;
@@ -258,16 +365,18 @@ impl<'a> Lexer<'a> {
 
             // Errors if byte stream terminates prematurely.
             if self.cursor > self.text.len() - 3 {
+                // Consumes remaining bytes.
                 self.cursor = self.text.len();
 
                 return TokenType::Error;
             }
 
             // Consumes closing delimiter if found.
-            if self.this_byte(U8::is_double_quote)
+            if self.this_byte().is_double_quote()
                 && self.next_byte(U8::is_double_quote)
                 && self.next_nth_byte(2, U8::is_double_quote)
             {
+                // Consumes remaining bytes.
                 self.cursor += 3;
 
                 break;
@@ -293,39 +402,60 @@ impl<'a> Lexer<'a> {
 
     /// Determines if the cursor has reached the end of the byte stream.
     #[inline(always)]
-    fn at_end(&self) -> bool {
+    fn end_of_stream(&self) -> bool {
         self.cursor == self.text.len()
     }
 
     /// Determines if the current byte meets the given condition.
     #[inline(always)]
-    fn this_byte(&self, cond: impl Fn(&u8) -> bool) -> bool {
-        cond(&self.text[self.cursor])
+    fn this_byte(&self) -> u8 {
+        self.text[self.cursor]
     }
 
     /// Determines if the next byte meets the given condition.
     #[inline(always)]
     fn next_byte(&self, cond: impl Fn(&u8) -> bool) -> bool {
-        self.cursor + 1 < self.text.len() && cond(&self.text[self.cursor + 1])
+        cond(&self.text[self.cursor + 1])
     }
 
     /// Determines if the nth byte meets the given condition.
     #[inline(always)]
     fn next_nth_byte(&self, n: usize, cond: impl Fn(&u8) -> bool) -> bool {
-        self.cursor + n < self.text.len() && cond(&self.text[self.cursor + n])
+        cond(&self.text[self.cursor + n])
+    }
+
+    /// Consumes byte.
+    #[inline(always)]
+    fn free_byte(&mut self) {
+        self.cursor -= 1;
+    }
+
+    /// Consumes bytes based on the given amount.
+    #[inline(always)]
+    fn free_bytes(&mut self, amount: usize) {
+        self.cursor -= amount;
+    }
+
+    /// Consumes byte.
+    #[inline(always)]
+    fn take_byte(&mut self) {
+        self.cursor += 1;
+    }
+
+    /// Consumes bytes based on the given amount.
+    #[inline(always)]
+    fn take_bytes(&mut self, amount: usize) {
+        self.cursor += amount;
     }
 
     /// Consumes bytes given a condition.
     fn take_while(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {
         loop {
             // Consumes byte.
-            self.cursor += 1;
+            self.take_byte();
 
-            // Determines if end of stream.
-            if self.at_end() {
-                return self;
-            // Determines if byte does not meet given condition.
-            } else if !cond(&self.text[self.cursor]) {
+            // Determines if end of stream or condition not met.
+            if self.end_of_stream() || !cond(&self.this_byte()) {
                 break;
             }
         }
@@ -355,6 +485,14 @@ mod tests {
         check("`", TokenType::Backtick);
         check("{", TokenType::LeftBrace);
         check("}", TokenType::RightBrace);
+    }
+
+    #[test]
+    fn lex_character_literal() {
+        check(r#"'a'"#, TokenType::CharLit);
+        check(r#"'0'"#, TokenType::CharLit);
+        check(r#"'Z'"#, TokenType::CharLit);
+        check(r#"'"'"#, TokenType::CharLit);
     }
 
     #[test]
