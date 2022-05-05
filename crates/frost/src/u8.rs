@@ -1,6 +1,7 @@
 pub(crate) trait U8 {
     fn is_0(&self) -> bool;
     fn is_additive(&self) -> bool;
+    fn is_alpha(&self) -> bool;
     fn is_b(&self) -> bool;
     fn is_backslash(&self) -> bool;
     fn is_bin(&self) -> bool;
@@ -44,6 +45,18 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_additive(&self) -> bool {
         *self == 43 || *self == 45
+    }
+
+    /// Determines if the given byte is a letter.
+    ///
+    /// Includes the following ranges:
+    /// - 'A'..='Z' | 65..=90
+    /// - 'a'..='z' | 97..=122
+    ///
+    /// Used in numeric literal error handling.
+    #[inline(always)]
+    fn is_alpha(&self) -> bool {
+        *self >= 97 && *self <= 122 || *self >= 65 && *self <= 90
     }
 
     /// Determines if the given byte is the letter _b_.
