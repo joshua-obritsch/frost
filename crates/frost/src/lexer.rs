@@ -21,7 +21,7 @@ impl<'a> Lexer<'a> {
             32 | 9..=13 => self.take_whitespace(),
             65..=90 | 97..=122 | 95 => self.take_identifier(),
             48..=57 => self.eat_number_literal(),
-            34 => self.eat_string_literal(),
+            34 => self.take_string_literal(),
             39 => self.eat_char_literal(),
             40 => TokenType::LeftParen,
             41 => TokenType::RightParen,
@@ -39,53 +39,55 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the subsequent bytes in a character literal.
     fn eat_char_literal(&mut self) -> TokenType {
-        // Consumes byte.
-        self.cursor += 1;
+        // Consumes '\''.
+        self.take_byte();
 
-        // Errors if end of stream.
+        // Errors if stream is exhausted.
         if self.end_of_stream() {
             return TokenType::Error;
         // Errors if closing delimiter found prematurely.
         } else if self.this_byte().is_single_quote() {
             return TokenType::Error;
-        // Determines if current byte is backslash.
+        // Consumes unicode sequence or escape character.
         } else if self.this_byte().is_backslash() {
-            // Consumes byte.
-            self.cursor += 1;
+            // Consumes '\\'.
+            self.take_byte();
 
-            // Errors if end of stream.
+            // Errors if stream is exhausted.
             if self.end_of_stream() {
                 return TokenType::Error;
-            // Determines if current byte is 'U' or 'u'.
+            // Consumes unicode sequence.
             } else if self.this_byte().is_u() {
                 todo!();
             }
 
             // Consumes byte.
-            self.cursor += 1;
+            self.take_byte();
 
-            // Errors if end of stream.
+            // Errors if stream is exhausted.
             if self.end_of_stream() {
                 return TokenType::Error;
-                // Determines if closing delimiter found.
+            // Consumes character literal if closing delimiter found.
             } else if self.this_byte().is_single_quote() {
                 // Consumes byte.
-                self.cursor += 1;
+                self.take_byte();
 
                 return TokenType::CharLit;
             }
-        // Determines if byte is unicode.
+
+            return TokenType::Error;
+        // Consumes unicode character.
         } else if self.this_byte().is_unicode() {
             return self.eat_unicode_character();
         }
 
         // Consumes byte.
-        self.cursor += 1;
+        self.take_byte();
 
-        // Determines if closing delimiter found.
+        // Consumes character literal if closing delimiter found.
         if self.this_byte().is_single_quote() {
             // Consumes byte.
-            self.cursor += 1;
+            self.take_byte();
 
             return TokenType::CharLit;
         }
@@ -146,7 +148,6 @@ impl<'a> Lexer<'a> {
     /// Consumes the subsequent bytes in a binary literal.
     fn take_binary_literal(&mut self) -> TokenType {
         // Errors if stream is exhausted prematurely.
-        // Example: [ '0', 'b', EOF ]
         if self.end_of_stream() {
             return TokenType::Error;
         }
@@ -167,7 +168,6 @@ impl<'a> Lexer<'a> {
     /// Consumes the subsequent bytes in an octal literal.
     fn take_octal_literal(&mut self) -> TokenType {
         // Errors if stream is exhausted prematurely.
-        // Example: [ '0', 'o', EOF ]
         if self.end_of_stream() {
             return TokenType::Error;
         }
@@ -188,7 +188,6 @@ impl<'a> Lexer<'a> {
     /// Consumes the subsequent bytes in a hexadecimal literal.
     fn take_hexadecimal_literal(&mut self) -> TokenType {
         // Errors if stream is exhausted prematurely.
-        // Example: [ '0', 'x', EOF ]
         if self.end_of_stream() {
             return TokenType::Error;
         }
@@ -290,7 +289,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes the subsequent bytes in a string literal.
-    fn eat_string_literal(&mut self) -> TokenType {
+    fn take_string_literal(&mut self) -> TokenType {
         // Consumes '"'.
         self.take_byte();
 
@@ -399,12 +398,6 @@ impl<'a> Lexer<'a> {
         self.cursor == self.text.len()
     }
 
-    /// Determines if the current byte meets the given condition.
-    #[inline(always)]
-    fn this_byte(&self) -> u8 {
-        self.text[self.cursor]
-    }
-
     /// Consumes byte.
     #[inline(always)]
     fn free_byte(&mut self) {
@@ -415,6 +408,12 @@ impl<'a> Lexer<'a> {
     #[inline(always)]
     fn take_byte(&mut self) {
         self.cursor += 1;
+    }
+
+    /// Determines if the current byte meets the given condition.
+    #[inline(always)]
+    fn this_byte(&self) -> u8 {
+        self.text[self.cursor]
     }
 
     /// Consumes bytes given a condition.
