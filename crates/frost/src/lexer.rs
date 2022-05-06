@@ -58,7 +58,7 @@ impl<'a> Lexer<'a> {
                 return TokenType::Error;
             // Consumes unicode sequence.
             } else if self.this_byte().is_u() {
-                todo!();
+                return self.take_unicode_sequence();
             }
 
             // Consumes byte.
@@ -77,8 +77,8 @@ impl<'a> Lexer<'a> {
 
             return TokenType::Error;
         // Consumes unicode character.
-        } else if self.this_byte().is_unicode() {
-            return self.eat_unicode_character();
+        } else if self.this_byte().is_unicode_head() {
+            return self.take_unicode_character();
         }
 
         // Consumes byte.
@@ -95,9 +95,94 @@ impl<'a> Lexer<'a> {
         TokenType::Error
     }
 
+    /// Consumes the subsequent bytes in a unicode sequence.
+    fn take_unicode_sequence(&mut self) -> TokenType {
+        // Consumes 'U' or 'u'.
+        self.take_byte();
+
+        // Errors if stream is exhausted prematurely or byte is not '{'.
+        if self.end_of_stream() || !self.this_byte().is_left_brace() {
+            return TokenType::Error;
+        }
+
+        // Consumes '}'.
+        self.take_byte();
+
+        // Errors if stream is exhausted prematurely or byte is not hexadecimal.
+        if self.end_of_stream() || !self.this_byte().is_hex() {
+            return TokenType::Error;
+        }
+
+        for _ in 0..4 {
+            // Consumes hexadecimal digit.
+            self.take_byte();
+
+            // Errors if stream is exhausted prematurely.
+            if self.end_of_stream() {
+                return TokenType::Error;
+            // Breaks if closing delimiter is found.
+            } else if self.this_byte().is_right_brace() {
+                break;
+            // Errors if byte is non-hexadecimal.
+            } else if !self.this_byte().is_hex() {
+                return TokenType::Error;
+            }
+        }
+
+        // Consumes byte if byte is hexadecimal.
+        if self.this_byte().is_hex() {
+            // Consumes hexadecimal digit.
+            self.take_byte();
+        }
+
+        // Errors if stream is exhausted prematurely.
+        if self.end_of_stream() {
+            return TokenType::Error;
+        // Consumes character literal if byte is '}'.
+        } else if self.this_byte().is_right_brace() {
+            // Consumes '}'.
+            self.take_byte();
+
+            // Errors if stream is exhausted prematurely or byte is not '\''.
+            if self.end_of_stream() || !self.this_byte().is_single_quote() {
+                return TokenType::Error;
+            }
+
+            // Consumes '\''.
+            self.take_byte();
+
+            return TokenType::CharLit;
+        }
+
+        TokenType::Error
+    }
+
     /// Consumes the subsequent bytes in a unicode character.
-    fn eat_unicode_character(&mut self) -> TokenType {
-        todo!();
+    fn take_unicode_character(&mut self) -> TokenType {
+        // Retrieves length of unicode character.
+        let length = self.this_byte().unicode_length();
+
+        // Consumes byte.
+        self.take_byte();
+
+        // Consumes subsequent unicode bytes.
+        for _ in 1..length {
+            // Errors if stream is exhausted prematurely or invalid byte found.
+            if self.end_of_stream() || !self.this_byte().is_unicode_tail() {
+                return TokenType::Error;
+            }
+
+            // Consumes byte.
+            self.take_byte();
+        }
+
+        // Errors if stream is exhausted prematurely or closing delimiter is
+        // not found.
+        if self.end_of_stream() || !self.this_byte().is_single_quote() {
+            return TokenType::Error;
+        }
+
+        TokenType::CharLit
     }
 
     /// Consumes the subsequent bytes in a number literal.
@@ -461,6 +546,12 @@ mod tests {
         check(r#"'0'"#, TokenType::CharLit);
         check(r#"'Z'"#, TokenType::CharLit);
         check(r#"'"'"#, TokenType::CharLit);
+        check(r#"'Σ'"#, TokenType::CharLit);
+        check(r#"'🙈'"#, TokenType::CharLit);
+        check(r#"'\t'"#, TokenType::CharLit);
+        check(r#"'\"'"#, TokenType::CharLit);
+        check(r#"'\''"#, TokenType::CharLit);
+        check(r#"'\u{1F648}'"#, TokenType::CharLit);
     }
 
     #[test]
