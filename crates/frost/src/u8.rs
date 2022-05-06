@@ -5,14 +5,18 @@ pub(crate) trait U8 {
     fn is_b(&self) -> bool;
     fn is_backslash(&self) -> bool;
     fn is_bin(&self) -> bool;
+    fn is_colon(&self) -> bool;
     fn is_digit(&self) -> bool;
     fn is_double_quote(&self) -> bool;
     fn is_e(&self) -> bool;
+    fn is_equals(&self) -> bool;
+    fn is_greater_than(&self) -> bool;
     fn is_hex(&self) -> bool;
     fn is_identifier(&self) -> bool;
     fn is_left_brace(&self) -> bool;
     fn is_o(&self) -> bool;
     fn is_oct(&self) -> bool;
+    fn is_operator(&self) -> bool;
     fn is_period(&self) -> bool;
     fn is_plus(&self) -> bool;
     fn is_right_brace(&self) -> bool;
@@ -99,6 +103,17 @@ impl U8 for u8 {
         *self == 48 || *self == 49 || *self == 95
     }
 
+    /// Determines if the given byte is the _colon_.
+    ///
+    /// Includes only the following variant:
+    /// - colon | ':' | 58
+    ///
+    /// Used as a built-in operator.
+    #[inline(always)]
+    fn is_colon(&self) -> bool {
+        *self == 58
+    }
+
     /// Determines if the given byte is a _digit_.
     ///
     /// Includes the following range:
@@ -134,6 +149,28 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_e(&self) -> bool {
         *self == 101 || *self == 69
+    }
+
+    /// Determines if the given byte is the _equality sign_.
+    ///
+    /// Includes only the following variant:
+    /// - equality sign | '=' | 69
+    ///
+    /// Used as a built-in operator.
+    #[inline(always)]
+    fn is_equals(&self) -> bool {
+        *self == 61
+    }
+
+    /// Determines if the given byte is the _greater than sign_.
+    ///
+    /// Includes only the following variant:
+    /// - greater than sign | '>' | 62
+    ///
+    /// Used in the built-in arrow symbol.
+    #[inline(always)]
+    fn is_greater_than(&self) -> bool {
+        *self == 62
     }
 
     /// Determines if the given byte is a _hexadecimal_ digit.
@@ -209,6 +246,21 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_oct(&self) -> bool {
         *self >= 48 && *self <= 55 || *self == 95
+    }
+
+    #[inline(always)]
+    fn is_operator(&self) -> bool {
+        *self == 33
+            || *self >= 36 && *self <= 38
+            || *self == 43
+            || *self == 44
+            || *self == 45
+            || *self == 47
+            || *self == 58
+            || *self >= 60 && *self <= 64
+            || *self == 94
+            || *self == 124
+            || *self == 126
     }
 
     /// Determines if the given byte is the _period_.

@@ -20,25 +20,94 @@ impl<'a> Lexer<'a> {
         match self.text[self.cursor] {
             32 | 9..=13 => self.take_whitespace(),
             65..=90 | 97..=122 | 95 => self.take_identifier(),
-            48..=57 => self.eat_number_literal(),
+            48..=57 => self.take_number_literal(),
             34 => self.take_string_literal(),
-            39 => self.eat_char_literal(),
+            39 => self.take_char_literal(),
+            45 => self.take_minus(),
+            46 => self.take_period(),
             40 => TokenType::LeftParen,
             41 => TokenType::RightParen,
-            44 => TokenType::Comma,
-            59 => TokenType::Semicolon,
             91 => TokenType::LeftBracket,
             93 => TokenType::RightBracket,
-            96 => TokenType::Backtick,
+            44 => TokenType::Comma,
             123 => TokenType::LeftBrace,
             125 => TokenType::RightBrace,
-            33..=126 => todo!(),
+            59 => TokenType::Semicolon,
+            96 => TokenType::Backtick,
+            33..=126 => self.take_operator(),
             _ => TokenType::Error,
         }
     }
 
+    /// Consumes the minus operator or arrow symbol.
+    fn take_minus(&mut self) -> TokenType {
+        // Consumes '-'.
+        self.take_byte();
+
+        if self.end_of_stream() || !self.this_byte().is_operator() {
+            return TokenType::Operator;
+        } else if self.this_byte().is_greater_than() {
+            // Consumes '>'.
+            self.take_byte();
+
+            return TokenType::Arrow;
+        }
+
+        self.take_while(U8::is_operator);
+
+        TokenType::Operator
+    }
+
+    /// Consumes the dot or double dot operator.
+    fn take_period(&mut self) -> TokenType {
+        // Consumes '.'.
+        self.take_byte();
+
+        if self.end_of_stream() {
+            return TokenType::Dot;
+        } else if self.this_byte().is_period() {
+            // Consumes '.'.
+            self.take_byte();
+
+            return TokenType::DoubleDot;
+        }
+
+        TokenType::Dot
+    }
+
+    /// Consumes the subsequent bytes in an operator.
+    fn take_operator(&mut self) -> TokenType {
+        // Consumes byte.
+        self.take_byte();
+
+        // Consumes ':' or '=' if stream is exhausted or byte is not operator.
+        if self.end_of_stream() || !self.this_byte().is_operator() {
+            // Releases byte.
+            self.free_byte();
+
+            // Consumes ':' if not part of custom operator.
+            if self.this_byte().is_colon() {
+                // Consumes ':'.
+                self.take_byte();
+
+                return TokenType::Colon;
+            // Consumes '=' if not part of custom operator.
+            } else if self.this_byte().is_equals() {
+                // Consumes '='.
+                self.take_byte();
+
+                return TokenType::Equals;
+            }
+        }
+
+        // Consumes subsequent operator symbols.
+        self.take_while(U8::is_operator);
+
+        TokenType::Operator
+    }
+
     /// Consumes the subsequent bytes in a character literal.
-    fn eat_char_literal(&mut self) -> TokenType {
+    fn take_char_literal(&mut self) -> TokenType {
         // Consumes '\''.
         self.take_byte();
 
@@ -186,7 +255,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes the subsequent bytes in a number literal.
-    fn eat_number_literal(&mut self) -> TokenType {
+    fn take_number_literal(&mut self) -> TokenType {
         // Attempts to consume box literal if byte is '0'.
         if self.this_byte().is_0() {
             // Consumes '0'.
@@ -528,16 +597,54 @@ mod tests {
     }
 
     #[test]
-    fn lex_symbols() {
-        check("(", TokenType::LeftParen);
-        check(")", TokenType::RightParen);
-        check(",", TokenType::Comma);
-        check(";", TokenType::Semicolon);
-        check("[", TokenType::LeftBracket);
-        check("]", TokenType::RightBracket);
+    fn lex_single_character_symbols() {
         check("`", TokenType::Backtick);
+        check(":", TokenType::Colon);
+        check(",", TokenType::Comma);
+        check(".", TokenType::Dot);
+        check("=", TokenType::Equals);
         check("{", TokenType::LeftBrace);
+        check("[", TokenType::LeftBracket);
+        check("(", TokenType::LeftParen);
         check("}", TokenType::RightBrace);
+        check("]", TokenType::RightBracket);
+        check(")", TokenType::RightParen);
+        check(";", TokenType::Semicolon);
+    }
+
+    #[test]
+    fn lex_double_character_symbols() {
+        check("->", TokenType::Arrow);
+        check("..", TokenType::DoubleDot);
+    }
+
+    #[test]
+    fn lex_single_character_operators() {
+        check("!", TokenType::Operator);
+        check("#", TokenType::Operator);
+        check("$", TokenType::Operator);
+        check("%", TokenType::Operator);
+        check("&", TokenType::Operator);
+        check("*", TokenType::Operator);
+        check("+", TokenType::Operator);
+        check("-", TokenType::Operator);
+        check("/", TokenType::Operator);
+        check("<", TokenType::Operator);
+        check(">", TokenType::Operator);
+        check("?", TokenType::Operator);
+        check("@", TokenType::Operator);
+        check("\\", TokenType::Operator);
+        check("^", TokenType::Operator);
+        check("|", TokenType::Operator);
+        check("~", TokenType::Operator);
+    }
+
+    #[test]
+    fn lex_double_character_operators() {
+        check("|>", TokenType::Operator);
+        check("<|", TokenType::Operator);
+        check(":>", TokenType::Operator);
+        check("<:", TokenType::Operator);
     }
 
     #[test]

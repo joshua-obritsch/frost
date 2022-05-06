@@ -1,10 +1,5 @@
 #[derive(Debug, PartialEq)]
 pub enum TokenType {
-    /// # Backslash
-    ///
-    /// Represents the backslash "\\".
-    Backslash,
-
     /// # Backtick
     ///
     /// Represents the backtick "`".
@@ -45,11 +40,6 @@ pub enum TokenType {
     /// Represents the opening parenthesis "(".
     LeftParen,
 
-    /// # Vertical Pipe
-    ///
-    /// Represents the vertical pipe "|".
-    Pipe,
-
     /// # Right Brace | Closing Curly Bracket
     ///
     /// Represents the closing curly bracket "}".
@@ -69,11 +59,6 @@ pub enum TokenType {
     ///
     /// Represents the semicolon ";".
     Semicolon,
-
-    /// # Underscore
-    ///
-    /// Represents the underscore "_".
-    Underscore,
 
     /// # Arrow
     ///
