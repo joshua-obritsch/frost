@@ -2,63 +2,87 @@
 pub enum TokenType {
     /// # Backtick
     ///
-    /// Represents the backtick "`".
+    /// Represents the backtick '`'.
+    ///
+    /// **Cannot** be used in a custom operator.
     Backtick,
 
     /// # Colon
     ///
-    /// Represents the colon ":".
+    /// Represents the colon ':'.
+    ///
+    /// **Cannot** be used in a custom operator.
     Colon,
 
     /// # Comma
     ///
-    /// Represents the comma ",".
+    /// Represents the comma ','.
+    ///
+    /// **Cannot** be used in a custom operator.
     Comma,
 
     /// # Dot | Period
     ///
-    /// Represents the period ".".
-    Dot,
-
-    /// # Equals | Equality Symbol
+    /// Represents the period '.'.
     ///
-    /// Represents the equality symbol "=".
-    Equals,
+    /// **Cannot** be used in a custom operator.
+    Dot,
 
     /// # Left Brace | Opening Curly Bracket
     ///
-    /// Represents the opening curly bracket "{".
+    /// Represents the opening curly bracket '{'.
+    ///
+    /// **Cannot** be used in a custom operator.
     LeftBrace,
 
     /// # Left Bracket | Opening Square Bracket
     ///
-    /// Represents the opening square bracket "[".
+    /// Represents the opening square bracket '['.
+    ///
+    /// **Cannot** be used in a custom operator.
     LeftBracket,
 
     /// # Left Parenthesis | Opening Parenthesis
     ///
-    /// Represents the opening parenthesis "(".
+    /// Represents the opening parenthesis '('.
+    ///
+    /// **Cannot** be used in a custom operator.
     LeftParen,
 
     /// # Right Brace | Closing Curly Bracket
     ///
-    /// Represents the closing curly bracket "}".
+    /// Represents the closing curly bracket '}'.
+    ///
+    /// **Cannot** be used in a custom operator.
     RightBrace,
 
     /// # Right Bracket | Closing Square Bracket
     ///
-    /// Represents the closing square bracket "]".
+    /// Represents the closing square bracket ']'.
+    ///
+    /// **Cannot** be used in a custom operator.
     RightBracket,
 
     /// # Right Parenthesis | Closing Parenthesis
     ///
-    /// Represents the closing parenthesis ")".
+    /// Represents the closing parenthesis ')'.
+    ///
+    /// **Cannot** be used in a custom operator.
     RightParen,
 
     /// # Semicolon
     ///
-    /// Represents the semicolon ";".
+    /// Represents the semicolon ';'.
+    ///
+    /// **Cannot** be used in a custom operator.
     Semicolon,
+
+    /// # Equals | Equality Sign
+    ///
+    /// Represents the equality sign '='.
+    ///
+    /// **Can** be used in a custom operator.
+    Equals,
 
     /// # Arrow
     ///
@@ -118,7 +142,7 @@ pub enum TokenType {
     /// 0xFF
     HexLit,
 
-    /// # String Literal
+    /// # String Literal | Single-Line String Literal
     ///
     /// Represents a single-line string literal.
     ///
@@ -131,8 +155,8 @@ pub enum TokenType {
     /// Represents a multiline string literal.
     ///
     /// Example:
-    /// """This is a multiline string which
-    /// can have unescaped quotes and newlines.
+    /// """This is a multiline string which can span multiple lines and can
+    /// have unescaped quotes and newlines.
     /// """
     TextLit,
 
@@ -161,7 +185,7 @@ pub enum TokenType {
     ///
     /// Example:
     /// firstName
-    Ident,
+    Identifier,
 
     /// # Custom Operator
     ///
@@ -174,7 +198,7 @@ pub enum TokenType {
     /// # Whitespace
     ///
     /// Represents a sequence of whitespace characters.
-    White,
+    Whitespace,
 
     /// # Error
     ///

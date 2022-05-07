@@ -16,11 +16,11 @@ pub(crate) trait U8 {
     fn is_left_brace(&self) -> bool;
     fn is_o(&self) -> bool;
     fn is_oct(&self) -> bool;
-    fn is_operator(&self) -> bool;
     fn is_period(&self) -> bool;
     fn is_plus(&self) -> bool;
     fn is_right_brace(&self) -> bool;
     fn is_single_quote(&self) -> bool;
+    fn is_symbol(&self) -> bool;
     fn is_u(&self) -> bool;
     fn is_unicode_head(&self) -> bool;
     fn is_unicode_tail(&self) -> bool;
@@ -248,21 +248,6 @@ impl U8 for u8 {
         *self >= 48 && *self <= 55 || *self == 95
     }
 
-    #[inline(always)]
-    fn is_operator(&self) -> bool {
-        *self == 33
-            || *self >= 36 && *self <= 38
-            || *self == 43
-            || *self == 44
-            || *self == 45
-            || *self == 47
-            || *self == 58
-            || *self >= 60 && *self <= 64
-            || *self == 94
-            || *self == 124
-            || *self == 126
-    }
-
     /// Determines if the given byte is the _period_.
     ///
     /// Includes only the following variant:
@@ -305,6 +290,21 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_single_quote(&self) -> bool {
         *self == 39
+    }
+
+    #[inline(always)]
+    fn is_symbol(&self) -> bool {
+        *self == 33
+            || *self >= 36 && *self <= 38
+            || *self == 43
+            || *self == 44
+            || *self == 45
+            || *self == 47
+            || *self == 58
+            || *self >= 60 && *self <= 64
+            || *self == 94
+            || *self == 124
+            || *self == 126
     }
 
     /// Determines if the given byte is the letter _u_.

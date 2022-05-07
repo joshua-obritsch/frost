@@ -23,8 +23,8 @@ impl<'a> Lexer<'a> {
             48..=57 => self.take_number_literal(),
             34 => self.take_string_literal(),
             39 => self.take_char_literal(),
-            45 => self.take_minus(),
-            46 => self.take_period(),
+            45 => self.take_minus_operator(),
+            46 => self.take_dot_operator(),
             40 => TokenType::LeftParen,
             41 => TokenType::RightParen,
             91 => TokenType::LeftBracket,
@@ -39,13 +39,15 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Consumes the minus operator or arrow symbol.
-    fn take_minus(&mut self) -> TokenType {
+    /// Consumes the minus or arrow operator.
+    fn take_minus_operator(&mut self) -> TokenType {
         // Consumes '-'.
         self.take_byte();
 
-        if self.end_of_stream() || !self.this_byte().is_operator() {
+        // Returns if stream is exhausted or byte is non-symbol.
+        if self.end_of_stream() || !self.this_byte().is_symbol() {
             return TokenType::Operator;
+        // Consumes '>' and returns if byte is '>'.
         } else if self.this_byte().is_greater_than() {
             // Consumes '>'.
             self.take_byte();
@@ -53,18 +55,21 @@ impl<'a> Lexer<'a> {
             return TokenType::Arrow;
         }
 
-        self.take_while(U8::is_operator);
+        // Consumes subsequent symbols.
+        self.take_while(U8::is_symbol);
 
         TokenType::Operator
     }
 
     /// Consumes the dot or double dot operator.
-    fn take_period(&mut self) -> TokenType {
+    fn take_dot_operator(&mut self) -> TokenType {
         // Consumes '.'.
         self.take_byte();
 
+        // Returns if stream is exhausted.
         if self.end_of_stream() {
             return TokenType::Dot;
+        // Consumes '.' and returns if byte is '.'.
         } else if self.this_byte().is_period() {
             // Consumes '.'.
             self.take_byte();
@@ -81,7 +86,7 @@ impl<'a> Lexer<'a> {
         self.take_byte();
 
         // Consumes ':' or '=' if stream is exhausted or byte is not operator.
-        if self.end_of_stream() || !self.this_byte().is_operator() {
+        if self.end_of_stream() || !self.this_byte().is_symbol() {
             // Releases byte.
             self.free_byte();
 
@@ -101,7 +106,7 @@ impl<'a> Lexer<'a> {
         }
 
         // Consumes subsequent operator symbols.
-        self.take_while(U8::is_operator);
+        self.take_while(U8::is_symbol);
 
         TokenType::Operator
     }
@@ -536,14 +541,14 @@ impl<'a> Lexer<'a> {
     fn take_identifier(&mut self) -> TokenType {
         self.take_while(U8::is_identifier);
 
-        TokenType::Ident
+        TokenType::Identifier
     }
 
     /// Consumes the subsequent whitespace bytes.
     fn take_whitespace(&mut self) -> TokenType {
         self.take_while(U8::is_whitespace);
 
-        TokenType::White
+        TokenType::Whitespace
     }
 
     /// Determines if the cursor has reached the end of the byte stream.
@@ -727,18 +732,18 @@ mod tests {
 
     #[test]
     fn lex_identifier() {
-        check("a", TokenType::Ident);
-        check("hello", TokenType::Ident);
-        check("Hello", TokenType::Ident);
-        check("my_name", TokenType::Ident);
-        check("MyName", TokenType::Ident);
-        check("identifier", TokenType::Ident);
-        check("hi123", TokenType::Ident);
+        check("a", TokenType::Identifier);
+        check("hello", TokenType::Identifier);
+        check("Hello", TokenType::Identifier);
+        check("my_name", TokenType::Identifier);
+        check("MyName", TokenType::Identifier);
+        check("identifier", TokenType::Identifier);
+        check("hi123", TokenType::Identifier);
     }
 
     #[test]
     fn lex_whitespace() {
-        check("   ", TokenType::White);
-        check("  \n ", TokenType::White);
+        check("   ", TokenType::Whitespace);
+        check("  \n ", TokenType::Whitespace);
     }
 }
