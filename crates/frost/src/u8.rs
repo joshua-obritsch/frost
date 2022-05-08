@@ -292,6 +292,7 @@ impl U8 for u8 {
         *self == 39
     }
 
+    /// Determines if the given byte is a _symbol_.
     #[inline(always)]
     fn is_symbol(&self) -> bool {
         *self == 33
