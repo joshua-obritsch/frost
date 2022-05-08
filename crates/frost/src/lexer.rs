@@ -22,8 +22,10 @@ impl<'a> Lexer<'a> {
             65..=90 | 97..=122 | 95 => self.take_identifier(),
             48..=57 => self.take_number_literal(),
             34 => self.take_string_literal(),
-            39 => self.take_char_literal(),
+            39 => self.take_character_literal(),
+            61 => self.take_equals_operator(),
             45 => self.take_minus_operator(),
+            58 => self.take_colon_operator(),
             46 => self.take_dot_operator(),
             40 => TokenType::LeftParen,
             41 => TokenType::RightParen,
@@ -39,7 +41,63 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Consumes the minus or arrow operator.
+    /// Consumes the colon operator or a custom operator beginning with the
+    /// colon symbol.
+    fn take_colon_operator(&mut self) -> TokenType {
+        // Consumes ':'.
+        self.take_byte();
+
+        // Returns if stream is exhausted or byte is non-symbol.
+        if self.end_of_stream() || !self.this_byte().is_symbol() {
+            return TokenType::Colon;
+        }
+
+        // Consumes subsequent symbols.
+        self.take_while(U8::is_symbol);
+
+        TokenType::Operator
+    }
+
+    /// Consumes the dot operator or the double dot operator.
+    fn take_dot_operator(&mut self) -> TokenType {
+        // Consumes '.'.
+        self.take_byte();
+
+        // Returns if stream is exhausted.
+        if self.end_of_stream() {
+            return TokenType::Dot;
+        }
+
+        // Consumes '.' and returns if byte is '.'.
+        if self.this_byte().is_period() {
+            // Consumes '.'.
+            self.take_byte();
+
+            return TokenType::DoubleDot;
+        }
+
+        TokenType::Dot
+    }
+
+    /// Consumes the equals operator or a custom operator beginning with the
+    /// equals symbol.
+    fn take_equals_operator(&mut self) -> TokenType {
+        // Consumes '='.
+        self.take_byte();
+
+        // Returns if stream is exhausted or byte is non-symbol.
+        if self.end_of_stream() || !self.this_byte().is_symbol() {
+            return TokenType::Equals;
+        }
+
+        // Consumes subsequent symbols.
+        self.take_while(U8::is_symbol);
+
+        TokenType::Operator
+    }
+
+    /// Consumes the minus operator, the arrow operator or a custom operator
+    /// beginning with the minus symbol.
     fn take_minus_operator(&mut self) -> TokenType {
         // Consumes '-'.
         self.take_byte();
@@ -47,8 +105,10 @@ impl<'a> Lexer<'a> {
         // Returns if stream is exhausted or byte is non-symbol.
         if self.end_of_stream() || !self.this_byte().is_symbol() {
             return TokenType::Operator;
+        }
+
         // Consumes '>' and returns if byte is '>'.
-        } else if self.this_byte().is_greater_than() {
+        if self.this_byte().is_greater_than() {
             // Consumes '>'.
             self.take_byte();
 
@@ -61,116 +121,71 @@ impl<'a> Lexer<'a> {
         TokenType::Operator
     }
 
-    /// Consumes the dot or double dot operator.
-    fn take_dot_operator(&mut self) -> TokenType {
-        // Consumes '.'.
-        self.take_byte();
-
-        // Returns if stream is exhausted.
-        if self.end_of_stream() {
-            return TokenType::Dot;
-        // Consumes '.' and returns if byte is '.'.
-        } else if self.this_byte().is_period() {
-            // Consumes '.'.
-            self.take_byte();
-
-            return TokenType::DoubleDot;
-        }
-
-        TokenType::Dot
-    }
-
-    /// Consumes the subsequent bytes in an operator.
+    /// Consumes a custom operator.
     fn take_operator(&mut self) -> TokenType {
-        // Consumes byte.
-        self.take_byte();
-
-        // Consumes ':' or '=' if stream is exhausted or byte is not operator.
-        if self.end_of_stream() || !self.this_byte().is_symbol() {
-            // Releases byte.
-            self.free_byte();
-
-            // Consumes ':' if not part of custom operator.
-            if self.this_byte().is_colon() {
-                // Consumes ':'.
-                self.take_byte();
-
-                return TokenType::Colon;
-            // Consumes '=' if not part of custom operator.
-            } else if self.this_byte().is_equals() {
-                // Consumes '='.
-                self.take_byte();
-
-                return TokenType::Equals;
-            }
-        }
-
-        // Consumes subsequent operator symbols.
+        // Consumes subsequent symbols.
         self.take_while(U8::is_symbol);
 
         TokenType::Operator
     }
 
-    /// Consumes the subsequent bytes in a character literal.
-    fn take_char_literal(&mut self) -> TokenType {
+    /// Consumes a character literal.
+    fn take_character_literal(&mut self) -> TokenType {
         // Consumes '\''.
         self.take_byte();
 
-        // Errors if stream is exhausted.
-        if self.end_of_stream() {
+        // Errors if stream is exhausted prematurely or byte is '\''.
+        if self.end_of_stream() || self.this_byte().is_single_quote() {
             return TokenType::Error;
-        // Errors if closing delimiter found prematurely.
-        } else if self.this_byte().is_single_quote() {
-            return TokenType::Error;
-        // Consumes unicode sequence or escape character.
-        } else if self.this_byte().is_backslash() {
+        }
+
+        // Consumes escape sequence if byte is '\\'.
+        if self.this_byte().is_backslash() {
             // Consumes '\\'.
             self.take_byte();
 
-            // Errors if stream is exhausted.
+            // Errors if stream is exhausted prematurely.
             if self.end_of_stream() {
                 return TokenType::Error;
-            // Consumes unicode sequence.
-            } else if self.this_byte().is_u() {
-                return self.take_unicode_sequence();
+            }
+
+            // Returns if byte is 'U' or 'u'.
+            if self.this_byte().is_u() {
+                return self.take_unicode_escape_sequence();
             }
 
             // Consumes byte.
             self.take_byte();
 
-            // Errors if stream is exhausted.
-            if self.end_of_stream() {
+            // Errors if stream is exhausted prematurely or byte is not '\''.
+            if self.end_of_stream() || !self.this_byte().is_single_quote() {
                 return TokenType::Error;
-            // Consumes character literal if closing delimiter found.
-            } else if self.this_byte().is_single_quote() {
-                // Consumes byte.
-                self.take_byte();
-
-                return TokenType::CharLit;
             }
 
-            return TokenType::Error;
-        // Consumes unicode character.
-        } else if self.this_byte().is_unicode_head() {
+            return TokenType::CharLit;
+        }
+
+        // Returns if byte is UTF-8 leader byte.
+        if self.this_byte().is_leader_byte() {
             return self.take_unicode_character();
         }
 
         // Consumes byte.
         self.take_byte();
 
-        // Consumes character literal if closing delimiter found.
-        if self.this_byte().is_single_quote() {
-            // Consumes byte.
-            self.take_byte();
-
-            return TokenType::CharLit;
+        // Errors if stream is exhausted prematurely or byte is not '\''.
+        if self.end_of_stream() || !self.this_byte().is_single_quote() {
+            return TokenType::Error;
         }
 
-        TokenType::Error
+        // Consumes '\''.
+        self.take_byte();
+
+        TokenType::CharLit
     }
 
-    /// Consumes the subsequent bytes in a unicode sequence.
-    fn take_unicode_sequence(&mut self) -> TokenType {
+    /// Consumes a unicode escape sequence.
+    fn take_unicode_escape_sequence(&mut self) -> TokenType {
         // Consumes 'U' or 'u'.
         self.take_byte();
 
@@ -179,14 +194,15 @@ impl<'a> Lexer<'a> {
             return TokenType::Error;
         }
 
-        // Consumes '}'.
+        // Consumes '{'.
         self.take_byte();
 
-        // Errors if stream is exhausted prematurely or byte is not hexadecimal.
+        // Errors if stream is exhausted prematurely or byte is non-hexadecimal.
         if self.end_of_stream() || !self.this_byte().is_hex() {
             return TokenType::Error;
         }
 
+        // Restricts the number of hexadecimal digits to five.
         for _ in 0..4 {
             // Consumes hexadecimal digit.
             self.take_byte();
@@ -194,8 +210,10 @@ impl<'a> Lexer<'a> {
             // Errors if stream is exhausted prematurely.
             if self.end_of_stream() {
                 return TokenType::Error;
+            }
+
             // Breaks if closing delimiter is found.
-            } else if self.this_byte().is_right_brace() {
+            if self.this_byte().is_right_brace() {
                 break;
             // Errors if byte is non-hexadecimal.
             } else if !self.this_byte().is_hex() {
@@ -209,49 +227,45 @@ impl<'a> Lexer<'a> {
             self.take_byte();
         }
 
-        // Errors if stream is exhausted prematurely.
-        if self.end_of_stream() {
+        // Errors if stream is exhausted prematurely or byte is not '}'.
+        if self.end_of_stream() || !self.this_byte().is_right_brace() {
             return TokenType::Error;
-        // Consumes character literal if byte is '}'.
-        } else if self.this_byte().is_right_brace() {
-            // Consumes '}'.
-            self.take_byte();
-
-            // Errors if stream is exhausted prematurely or byte is not '\''.
-            if self.end_of_stream() || !self.this_byte().is_single_quote() {
-                return TokenType::Error;
-            }
-
-            // Consumes '\''.
-            self.take_byte();
-
-            return TokenType::CharLit;
         }
 
-        TokenType::Error
-    }
-
-    /// Consumes the subsequent bytes in a unicode character.
-    fn take_unicode_character(&mut self) -> TokenType {
-        // Retrieves length of unicode character.
-        let length = self.this_byte().unicode_length();
-
-        // Consumes byte.
+        // Consumes '}'.
         self.take_byte();
 
-        // Consumes subsequent unicode bytes.
+        // Errors if stream is exhausted prematurely or byte is not '\''.
+        if self.end_of_stream() || !self.this_byte().is_single_quote() {
+            return TokenType::Error;
+        }
+
+        // Consumes '\''.
+        self.take_byte();
+
+        TokenType::CharLit
+    }
+
+    /// Consumes a unicode character.
+    fn take_unicode_character(&mut self) -> TokenType {
+        // Retrieves length of unicode character from leader byte.
+        let length = self.this_byte().unicode_length();
+
+        // Consumes leader byte.
+        self.take_byte();
+
+        // Consumes trailing bytes.
         for _ in 1..length {
             // Errors if stream is exhausted prematurely or invalid byte found.
-            if self.end_of_stream() || !self.this_byte().is_unicode_tail() {
+            if self.end_of_stream() || !self.this_byte().is_trailing_byte() {
                 return TokenType::Error;
             }
 
-            // Consumes byte.
+            // Consumes trailing byte.
             self.take_byte();
         }
 
-        // Errors if stream is exhausted prematurely or closing delimiter is
-        // not found.
+        // Errors if stream is exhausted prematurely or byte is not '\''.
         if self.end_of_stream() || !self.this_byte().is_single_quote() {
             return TokenType::Error;
         }

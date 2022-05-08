@@ -13,6 +13,7 @@ pub(crate) trait U8 {
     fn is_greater_than(&self) -> bool;
     fn is_hex(&self) -> bool;
     fn is_identifier(&self) -> bool;
+    fn is_leader_byte(&self) -> bool;
     fn is_left_brace(&self) -> bool;
     fn is_o(&self) -> bool;
     fn is_oct(&self) -> bool;
@@ -21,9 +22,8 @@ pub(crate) trait U8 {
     fn is_right_brace(&self) -> bool;
     fn is_single_quote(&self) -> bool;
     fn is_symbol(&self) -> bool;
+    fn is_trailing_byte(&self) -> bool;
     fn is_u(&self) -> bool;
-    fn is_unicode_head(&self) -> bool;
-    fn is_unicode_tail(&self) -> bool;
     fn is_whitespace(&self) -> bool;
     fn is_x(&self) -> bool;
     fn unicode_length(&self) -> u8;
@@ -211,6 +211,14 @@ impl U8 for u8 {
             || *self == 95
     }
 
+    /// Determines if the given byte is a valid UTF-8 _leader byte_.
+    ///
+    /// Used in character literals containing a UTF-8 character.
+    #[inline(always)]
+    fn is_leader_byte(&self) -> bool {
+        *self & 0xE0 == 0xC0 || *self & 0xF0 == 0xE0 || *self & 0xF8 == 0xF0
+    }
+
     /// Determines if the given byte is the _left curly bracket_.
     ///
     /// Includes only the following variant:
@@ -308,6 +316,14 @@ impl U8 for u8 {
             || *self == 126
     }
 
+    /// Determines if the given byte is a valid UTF-8 _trailing byte_.
+    ///
+    /// Used in character literals containing a UTF-8 character.
+    #[inline(always)]
+    fn is_trailing_byte(&self) -> bool {
+        *self & 0xC0 == 0x80
+    }
+
     /// Determines if the given byte is the letter _u_.
     ///
     /// Includes both upper- and lowercase variants:
@@ -318,22 +334,6 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_u(&self) -> bool {
         *self == 117 || *self == 85
-    }
-
-    /// Determines if the given byte is a valid leading _unicode_ byte.
-    ///
-    /// Used in character literals.
-    #[inline(always)]
-    fn is_unicode_head(&self) -> bool {
-        *self & 0xE0 == 0xC0 || *self & 0xF0 == 0xE0 || *self & 0xF8 == 0xF0
-    }
-
-    /// Determines if the given byte is a valid subsequent _unicode_ byte.
-    ///
-    /// Used in character literals.
-    #[inline(always)]
-    fn is_unicode_tail(&self) -> bool {
-        *self & 0xC0 == 0x80
     }
 
     /// Determines if the given character is _whitespace_.
