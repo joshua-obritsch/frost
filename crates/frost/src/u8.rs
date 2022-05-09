@@ -15,6 +15,8 @@ pub(crate) trait U8 {
     fn is_identifier(&self) -> bool;
     fn is_leader_byte(&self) -> bool;
     fn is_left_brace(&self) -> bool;
+    fn is_minus(&self) -> bool;
+    fn is_newline(&self) -> bool;
     fn is_o(&self) -> bool;
     fn is_oct(&self) -> bool;
     fn is_period(&self) -> bool;
@@ -228,6 +230,28 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_left_brace(&self) -> bool {
         *self == 123
+    }
+
+    /// Determines if the given byte is the _minus sign_.
+    ///
+    /// Includes only the following variant:
+    /// - minus | '-' | 45
+    ///
+    /// Used in line comments.
+    #[inline(always)]
+    fn is_minus(&self) -> bool {
+        *self == 45
+    }
+
+    /// Determines if the given byte is the _newline_.
+    ///
+    /// Includes only the following variant:
+    /// - newline | '\n' | 10
+    ///
+    /// Used in line comments.
+    #[inline(always)]
+    fn is_newline(&self) -> bool {
+        *self == 10
     }
 
     /// Determines if the given byte is the letter _o_.

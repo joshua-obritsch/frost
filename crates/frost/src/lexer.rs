@@ -27,12 +27,12 @@ impl<'a> Lexer<'a> {
             45 => self.take_minus_operator(),
             58 => self.take_colon_operator(),
             46 => self.take_dot_operator(),
+            123 => self.take_block_comment(),
             40 => TokenType::LeftParen,
             41 => TokenType::RightParen,
             91 => TokenType::LeftBracket,
             93 => TokenType::RightBracket,
             44 => TokenType::Comma,
-            123 => TokenType::LeftBrace,
             125 => TokenType::RightBrace,
             59 => TokenType::Semicolon,
             96 => TokenType::Backtick,
@@ -96,8 +96,8 @@ impl<'a> Lexer<'a> {
         TokenType::Operator
     }
 
-    /// Consumes the minus operator, the arrow operator or a custom operator
-    /// beginning with the minus symbol.
+    /// Consumes the minus operator, the arrow operator, a custom operator
+    /// beginning with the minus symbol or a single-line comment.
     fn take_minus_operator(&mut self) -> TokenType {
         // Consumes '-'.
         self.take_byte();
@@ -115,10 +115,94 @@ impl<'a> Lexer<'a> {
             return TokenType::Arrow;
         }
 
+        // Consumes '-' and returns if byte is '-'.
+        if self.this_byte().is_minus() {
+            return self.take_line_comment();
+        }
+
         // Consumes subsequent symbols.
         self.take_while(U8::is_symbol);
 
         TokenType::Operator
+    }
+
+    /// Consumes a line comment.
+    fn take_line_comment(&mut self) -> TokenType {
+        // Consumes subsequent bytes until byte is '\n'.
+        self.take_until(U8::is_newline);
+
+        // Consumes '\n'.
+        self.take_byte();
+
+        TokenType::LineComment
+    }
+
+    /// Consumes a block comment.
+    fn take_block_comment(&mut self) -> TokenType {
+        // Consumes '{'
+        self.take_byte();
+
+        // Returns if stream is exhausted or byte is not '-'.
+        if self.end_of_stream() || !self.this_byte().is_minus() {
+            return TokenType::LeftBrace;
+        }
+
+        // Defines a counter for nested comments.
+        let mut counter = 0;
+
+        loop {
+            // Consumes byte.
+            self.take_byte();
+
+            // Errors if stream is exhausted.
+            if self.end_of_stream() {
+                return TokenType::Error;
+            }
+
+            // Increments counter if byte is '{'.
+            if self.this_byte().is_left_brace() {
+                // Consumes '{'.
+                self.take_byte();
+
+                // Errors if stream is exhausted.
+                if self.end_of_stream() {
+                    return TokenType::Error;
+                }
+
+                // Increments counter if byte is '-'.
+                if self.this_byte().is_minus() {
+                    counter += 1;
+
+                    continue;
+                }
+            }
+
+            // Breaks if byte is '-'.
+            if self.this_byte().is_minus() {
+                // Consumes '-'.
+                self.take_byte();
+
+                // Errors if stream is exhausted.
+                if self.end_of_stream() {
+                    return TokenType::Error;
+                }
+
+                // Breaks or decrements counter if byte is '}'.
+                if self.this_byte().is_right_brace() {
+                    // Breaks if counter is 0.
+                    if counter == 0 {
+                        // Consumes '}'.
+                        self.take_byte();
+
+                        break;
+                    }
+
+                    counter -= 1;
+                }
+            }
+        }
+
+        TokenType::BlockComment
     }
 
     /// Consumes a custom operator.
@@ -623,6 +707,21 @@ impl<'a> Lexer<'a> {
         self.text[self.cursor]
     }
 
+    /// Consumes bytes until the given condition is met.
+    fn take_until(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {
+        loop {
+            // Consumes byte.
+            self.take_byte();
+
+            // Breaks if stream is exhausted or condition is met.
+            if self.end_of_stream() || cond(&self.this_byte()) {
+                break;
+            }
+        }
+
+        self
+    }
+
     /// Consumes bytes given a condition.
     fn take_while(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {
         loop {
@@ -793,5 +892,21 @@ mod tests {
     fn lex_whitespace() {
         check("   ", TokenType::Whitespace);
         check("  \n ", TokenType::Whitespace);
+    }
+
+    #[test]
+    fn lex_line_comment() {
+        check("-- This is a line comment", TokenType::LineComment);
+    }
+
+    #[test]
+    fn lex_block_comment() {
+        check(
+            r#"{- This is a block comment
+                  {- which can be nested -}
+                  {- multiple times. -}
+               -}"#,
+            TokenType::BlockComment,
+        );
     }
 }
