@@ -669,11 +669,35 @@ impl<'a> Lexer<'a> {
         TokenType::TextLit
     }
 
-    /// Consumes an identifier.
+    /// Consumes an identifier or keyword.
     fn take_identifier(&mut self) -> TokenType {
+        let start_pos = self.cursor;
+
         self.take_while(U8::is_identifier);
 
-        TokenType::Identifier
+        let identifier = &self.text[start_pos..self.cursor];
+
+        match identifier {
+            b"if" => TokenType::If,
+            b"then" => TokenType::Then,
+            b"else" => TokenType::Else,
+            b"case" => TokenType::Case,
+            b"of" => TokenType::Of,
+            b"let" => TokenType::Let,
+            b"in" => TokenType::In,
+            b"infix" => TokenType::Infix,
+            b"left" => TokenType::Left,
+            b"right" => TokenType::Right,
+            b"non" => TokenType::Non,
+            b"module" => TokenType::Module,
+            b"import" => TokenType::Import,
+            b"exposing" => TokenType::Exposing,
+            b"as" => TokenType::As,
+            b"where" => TokenType::Where,
+            b"type" => TokenType::Type,
+            b"alias" => TokenType::Alias,
+            _ => TokenType::Identifier,
+        }
     }
 
     /// Consumes whitespace.
@@ -886,6 +910,28 @@ mod tests {
         check("MyName", TokenType::Identifier);
         check("identifier", TokenType::Identifier);
         check("hi123", TokenType::Identifier);
+    }
+
+    #[test]
+    fn lex_keywords() {
+        check("if", TokenType::If);
+        check("then", TokenType::Then);
+        check("else", TokenType::Else);
+        check("case", TokenType::Case);
+        check("of", TokenType::Of);
+        check("let", TokenType::Let);
+        check("in", TokenType::In);
+        check("infix", TokenType::Infix);
+        check("left", TokenType::Left);
+        check("right", TokenType::Right);
+        check("non", TokenType::Non);
+        check("module", TokenType::Module);
+        check("import", TokenType::Import);
+        check("exposing", TokenType::Exposing);
+        check("as", TokenType::As);
+        check("where", TokenType::Where);
+        check("type", TokenType::Type);
+        check("alias", TokenType::Alias);
     }
 
     #[test]

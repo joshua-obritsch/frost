@@ -1,5 +1,23 @@
 #[derive(Debug, PartialEq)]
 pub enum TokenType {
+    If,
+    Then,
+    Else,
+    Case,
+    Of,
+    Let,
+    In,
+    Infix,
+    Left,
+    Right,
+    Non,
+    Module,
+    Import,
+    Exposing,
+    As,
+    Where,
+    Type,
+    Alias,
     /// # Backtick
     ///
     /// Represents the backtick '`'.
