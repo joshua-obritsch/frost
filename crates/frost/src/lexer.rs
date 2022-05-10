@@ -48,12 +48,12 @@ impl<'a> Lexer<'a> {
         self.take_byte();
 
         // Returns if stream is exhausted or byte is non-symbol.
-        if self.end_of_stream() || !self.this_byte().is_symbol() {
+        if self.end_of_stream() || !self.this_byte().is_customizable_symbol() {
             return TokenType::Colon;
         }
 
         // Consumes subsequent symbols.
-        self.take_while(U8::is_symbol);
+        self.take_while(U8::is_customizable_symbol);
 
         TokenType::Operator
     }
@@ -86,12 +86,12 @@ impl<'a> Lexer<'a> {
         self.take_byte();
 
         // Returns if stream is exhausted or byte is non-symbol.
-        if self.end_of_stream() || !self.this_byte().is_symbol() {
+        if self.end_of_stream() || !self.this_byte().is_customizable_symbol() {
             return TokenType::Equals;
         }
 
         // Consumes subsequent symbols.
-        self.take_while(U8::is_symbol);
+        self.take_while(U8::is_customizable_symbol);
 
         TokenType::Operator
     }
@@ -103,7 +103,7 @@ impl<'a> Lexer<'a> {
         self.take_byte();
 
         // Returns if stream is exhausted or byte is non-symbol.
-        if self.end_of_stream() || !self.this_byte().is_symbol() {
+        if self.end_of_stream() || !self.this_byte().is_customizable_symbol() {
             return TokenType::Operator;
         }
 
@@ -121,7 +121,7 @@ impl<'a> Lexer<'a> {
         }
 
         // Consumes subsequent symbols.
-        self.take_while(U8::is_symbol);
+        self.take_while(U8::is_customizable_symbol);
 
         TokenType::Operator
     }
@@ -208,7 +208,7 @@ impl<'a> Lexer<'a> {
     /// Consumes a custom operator.
     fn take_operator(&mut self) -> TokenType {
         // Consumes subsequent symbols.
-        self.take_while(U8::is_symbol);
+        self.take_while(U8::is_customizable_symbol);
 
         TokenType::Operator
     }
@@ -282,7 +282,7 @@ impl<'a> Lexer<'a> {
         self.take_byte();
 
         // Errors if stream is exhausted or byte is non-hexadecimal.
-        if self.end_of_stream() || !self.this_byte().is_hex() {
+        if self.end_of_stream() || !self.this_byte().is_hexadecimal() {
             return TokenType::Error;
         }
 
@@ -303,7 +303,7 @@ impl<'a> Lexer<'a> {
 
                 break;
             // Errors if byte is otherwise non-hexadecimal.
-            } else if !self.this_byte().is_hex() {
+            } else if !self.this_byte().is_hexadecimal() {
                 return TokenType::Error;
             }
         }
@@ -405,7 +405,7 @@ impl<'a> Lexer<'a> {
         }
 
         // Errors if byte is otherwise alphabetic.
-        if self.this_byte().is_alpha() {
+        if self.this_byte().is_alphabetic() {
             return TokenType::Error;
         }
 
@@ -424,7 +424,7 @@ impl<'a> Lexer<'a> {
             self.take_byte();
 
             // Breaks if stream is exhausted or byte is non-binary.
-            if self.end_of_stream() || !self.this_byte().is_bin() {
+            if self.end_of_stream() || !self.this_byte().is_binary() {
                 break;
             }
         }
@@ -444,7 +444,7 @@ impl<'a> Lexer<'a> {
             self.take_byte();
 
             // Breaks if stream is exhausted or byte is non-octal.
-            if self.end_of_stream() || !self.this_byte().is_oct() {
+            if self.end_of_stream() || !self.this_byte().is_octal() {
                 break;
             }
         }
@@ -464,7 +464,7 @@ impl<'a> Lexer<'a> {
             self.take_byte();
 
             // Breaks if stream is exhausted or byte is non-hexadecimal.
-            if self.end_of_stream() || !self.this_byte().is_hex() {
+            if self.end_of_stream() || !self.this_byte().is_hexadecimal() {
                 break;
             }
         }
@@ -528,7 +528,7 @@ impl<'a> Lexer<'a> {
         }
 
         // Errors if byte is otherwise alphabetic.
-        if self.this_byte().is_alpha() {
+        if self.this_byte().is_alphabetic() {
             return TokenType::Error;
         }
 

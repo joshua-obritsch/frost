@@ -27,7 +27,7 @@ pub(crate) trait U8 {
     /// - 'a'..='z' | 97..=122
     ///
     /// Used in both integer and floating-point literals.
-    fn is_alpha(&self) -> bool;
+    fn is_alphabetic(&self) -> bool;
 
     /// Determines if the given byte is the letter _'B'_ or _'b'_.
     ///
@@ -55,7 +55,7 @@ pub(crate) trait U8 {
     ///
     /// Used in binary literals.
     /// Underscores are permitted.
-    fn is_bin(&self) -> bool;
+    fn is_binary(&self) -> bool;
 
     /// Determines if the given byte is the _colon_.
     ///
@@ -64,6 +64,33 @@ pub(crate) trait U8 {
     ///
     /// Used as a built-in operator and in custom operators.
     fn is_colon(&self) -> bool;
+
+    /// Determines if the given byte is a _customizable symbol_.
+    ///
+    /// Includes the following variants:
+    /// - '!' | 33
+    /// - '$' | 36
+    /// - '%' | 37
+    /// - '&' | 38
+    /// - '*' | 42
+    /// - '+' | 43
+    /// - '-' | 45
+    /// - '/' | 47
+    /// - ':' | 58
+    /// - '<' | 60
+    /// - '=' | 61
+    /// - '>' | 62
+    /// - '?' | 63
+    /// - '@' | 64
+    /// - '\\' | 92
+    /// - '^' | 94
+    /// - '|' | 124
+    /// - '~' | 126
+    ///
+    /// Used in custom operators.
+    ///
+    /// Note: _'-'_ and _'='_ are also used as built-in operators.
+    fn is_customizable_symbol(&self) -> bool;
 
     /// Determines if the given byte is a _digit_.
     ///
@@ -122,7 +149,7 @@ pub(crate) trait U8 {
     ///
     /// Used in hexadecimal literals.
     /// Underscore are permitted.
-    fn is_hex(&self) -> bool;
+    fn is_hexadecimal(&self) -> bool;
 
     /// Determines if the given byte is valid in an _identifier_.
     ///
@@ -192,7 +219,7 @@ pub(crate) trait U8 {
     ///
     /// Used in octal literals.
     /// Underscores are permitted.
-    fn is_oct(&self) -> bool;
+    fn is_octal(&self) -> bool;
 
     /// Determines if the given byte is the _period_.
     ///
@@ -225,33 +252,6 @@ pub(crate) trait U8 {
     ///
     /// Used as the delimiter for character literals.
     fn is_single_quote(&self) -> bool;
-
-    /// Determines if the given byte is a _symbol_.
-    ///
-    /// Includes the following variants:
-    /// - '!' | 33
-    /// - '$' | 36
-    /// - '%' | 37
-    /// - '&' | 38
-    /// - '*' | 42
-    /// - '+' | 43
-    /// - '-' | 45
-    /// - '/' | 47
-    /// - ':' | 58
-    /// - '<' | 60
-    /// - '=' | 61
-    /// - '>' | 62
-    /// - '?' | 63
-    /// - '@' | 64
-    /// - '\\' | 92
-    /// - '^' | 94
-    /// - '|' | 124
-    /// - '~' | 126
-    ///
-    /// Used in custom operators.
-    ///
-    /// Note: _'-'_ and _'='_ are also used as built-in operators.
-    fn is_symbol(&self) -> bool;
 
     /// Determines if the given byte is a valid UTF-8 _trailing byte_.
     ///
@@ -308,7 +308,7 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
-    fn is_alpha(&self) -> bool {
+    fn is_alphabetic(&self) -> bool {
         *self >= 97 && *self <= 122 || *self >= 65 && *self <= 90
     }
 
@@ -323,13 +323,29 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
-    fn is_bin(&self) -> bool {
+    fn is_binary(&self) -> bool {
         *self == 48 || *self == 49 || *self == 95
     }
 
     #[inline(always)]
     fn is_colon(&self) -> bool {
         *self == 58
+    }
+
+    #[inline(always)]
+    fn is_customizable_symbol(&self) -> bool {
+        *self == 33
+            || *self >= 36 && *self <= 38
+            || *self == 42
+            || *self == 43
+            || *self == 45
+            || *self == 47
+            || *self == 58
+            || *self >= 60 && *self <= 64
+            || *self == 92
+            || *self == 94
+            || *self == 124
+            || *self == 126
     }
 
     #[inline(always)]
@@ -358,7 +374,7 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
-    fn is_hex(&self) -> bool {
+    fn is_hexadecimal(&self) -> bool {
         *self >= 48 && *self <= 57
             || *self >= 65 && *self <= 70
             || *self >= 97 && *self <= 102
@@ -399,7 +415,7 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
-    fn is_oct(&self) -> bool {
+    fn is_octal(&self) -> bool {
         *self >= 48 && *self <= 55 || *self == 95
     }
 
@@ -421,22 +437,6 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_single_quote(&self) -> bool {
         *self == 39
-    }
-
-    #[inline(always)]
-    fn is_symbol(&self) -> bool {
-        *self == 33
-            || *self >= 36 && *self <= 38
-            || *self == 42
-            || *self == 43
-            || *self == 45
-            || *self == 47
-            || *self == 58
-            || *self >= 60 && *self <= 64
-            || *self == 92
-            || *self == 94
-            || *self == 124
-            || *self == 126
     }
 
     #[inline(always)]

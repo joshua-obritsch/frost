@@ -1,40 +1,154 @@
 #[derive(Debug, PartialEq)]
 pub enum TokenType {
+    /// # If
+    ///
+    /// Represents the _"if"_ keyword.
+    ///
+    /// Used in **if**-expressions.
     If,
+
+    /// # Then
+    ///
+    /// Represents the _"then"_ keyword.
+    ///
+    /// Used in **if**-expressions.
     Then,
+
+    /// # Else
+    ///
+    /// Represents the _"else"_ keyword.
+    ///
+    /// Used in **if**-expressions.
     Else,
+
+    /// # Case
+    ///
+    /// Represents the _"case"_ keyword.
+    ///
+    /// Used in **case**-expressions.
     Case,
+
+    /// # Of
+    ///
+    /// Represents the _"of"_ keyword.
+    ///
+    /// Used in **case**-expressions.
     Of,
+
+    /// # Let
+    ///
+    /// Represents the _"let"_ keyword.
+    ///
+    /// Used in **let**-expressions.
     Let,
+
+    /// # In
+    ///
+    /// Represents the _"in"_ keyword.
+    ///
+    /// Used in **let**-expressions.
     In,
+
+    /// # Infix
+    ///
+    /// Represents the _"infix"_ keyword.
+    ///
+    /// Used in **infix**-expressions.
     Infix,
+
+    /// # Left
+    ///
+    /// Represents the _"left"_ keyword.
+    ///
+    /// Used in **infix**-expressions.
     Left,
+
+    /// # Right
+    ///
+    /// Represents the _"right"_ keyword.
+    ///
+    /// Used in **infix**-expressions.
     Right,
+
+    /// # Non
+    ///
+    /// Represents the _"non"_ keyword.
+    ///
+    /// Used in **infix**-expressions.
     Non,
+
+    /// # Module
+    ///
+    /// Represents the _"module"_ keyword.
+    ///
+    /// Used in **module**-expressions.
     Module,
+
+    /// # Import
+    ///
+    /// Represents the _"import"_ keyword.
+    ///
+    /// Used in **import**-expressions.
     Import,
+
+    /// # Exposing
+    ///
+    /// Represents the _"exposing"_ keyword.
+    ///
+    /// Used in **import**-expressions.
     Exposing,
+
+    /// # As
+    ///
+    /// Represents the _"as"_ keyword.
+    ///
+    /// Used in **import**-expressions.
     As,
+
+    /// # Where
+    ///
+    /// Represents the _"where"_ keyword.
+    ///
+    /// Used in **where**-expressions.
     Where,
+
+    /// # Type
+    ///
+    /// Represents the _"type"_ keyword.
+    ///
+    /// Used in **type** declarations.
     Type,
+
+    /// # Alias
+    ///
+    /// Represents the _"alias"_ keyword.
+    ///
+    /// Used in **type alias** declarations.
     Alias,
+
     /// # Backtick
     ///
-    /// Represents the backtick '`'.
+    /// Represents the backtick _'`'_.
+    ///
+    /// Used as a delimiter to infix a function call.
     ///
     /// **Cannot** be used in a custom operator.
     Backtick,
 
     /// # Colon
     ///
-    /// Represents the colon ':'.
+    /// Represents the colon _':'_.
     ///
-    /// **Cannot** be used in a custom operator.
+    /// Used to explicitly define the type of an expression.
+    ///
+    /// **Can** be used in a custom operator.
     Colon,
 
     /// # Comma
     ///
-    /// Represents the comma ','.
+    /// Represents the comma _','_.
+    ///
+    /// Used to separate arguments in a list.
     ///
     /// **Cannot** be used in a custom operator.
     Comma,
@@ -43,19 +157,25 @@ pub enum TokenType {
     ///
     /// Represents the period '.'.
     ///
+    /// Used to access fields in a record.
+    ///
     /// **Cannot** be used in a custom operator.
     Dot,
 
-    /// # Left Brace | Opening Curly Bracket
+    /// # Left Brace | Opening Brace
     ///
-    /// Represents the opening curly bracket '{'.
+    /// Represents the opening brace '{'.
+    ///
+    /// Used as a delimiter for record literals.
     ///
     /// **Cannot** be used in a custom operator.
     LeftBrace,
 
-    /// # Left Bracket | Opening Square Bracket
+    /// # Left Bracket | Opening Bracket
     ///
-    /// Represents the opening square bracket '['.
+    /// Represents the opening bracket '['.
+    ///
+    /// Used as a delimiter for list literals.
     ///
     /// **Cannot** be used in a custom operator.
     LeftBracket,
@@ -64,19 +184,25 @@ pub enum TokenType {
     ///
     /// Represents the opening parenthesis '('.
     ///
+    /// Used to override or disambiguate the order of operations.
+    ///
     /// **Cannot** be used in a custom operator.
     LeftParen,
 
-    /// # Right Brace | Closing Curly Bracket
+    /// # Right Brace | Closing Brace
     ///
-    /// Represents the closing curly bracket '}'.
+    /// Represents the closing brace '}'.
+    ///
+    /// Used as a delimiter for record literals.
     ///
     /// **Cannot** be used in a custom operator.
     RightBrace,
 
-    /// # Right Bracket | Closing Square Bracket
+    /// # Right Bracket | Closing Bracket
     ///
-    /// Represents the closing square bracket ']'.
+    /// Represents the closing bracket ']'.
+    ///
+    /// Used as a delimiter for list literals.
     ///
     /// **Cannot** be used in a custom operator.
     RightBracket,
@@ -85,12 +211,16 @@ pub enum TokenType {
     ///
     /// Represents the closing parenthesis ')'.
     ///
+    /// Used to override or disambiguate the order of operations.
+    ///
     /// **Cannot** be used in a custom operator.
     RightParen,
 
     /// # Semicolon
     ///
     /// Represents the semicolon ';'.
+    ///
+    /// Used to separate two expressions within a monad.
     ///
     /// **Cannot** be used in a custom operator.
     Semicolon,
@@ -99,17 +229,23 @@ pub enum TokenType {
     ///
     /// Represents the equality sign '='.
     ///
+    /// Used for assignment.
+    ///
     /// **Can** be used in a custom operator.
     Equals,
 
     /// # Arrow
     ///
     /// Represents the arrow "->".
+    ///
+    /// Used to separate function arguments.
     Arrow,
 
     /// # Double Dot
     ///
     /// Represents the double dot "..".
+    ///
+    /// Used to expose everything within a module.
     DoubleDot,
 
     /// # Character Literal
@@ -215,11 +351,11 @@ pub enum TokenType {
 
     /// # Whitespace
     ///
-    /// Represents a sequence of whitespace characters.
+    /// Represents a sequence of whitespace bytes.
     Whitespace,
 
     /// # Error
     ///
-    /// Represents an invalid or unexpected character.
+    /// Represents an invalid or unexpected byte.
     Error,
 }
