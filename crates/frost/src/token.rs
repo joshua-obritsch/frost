@@ -1,3 +1,4 @@
+/// Represents the type of token scanned by the lexer.
 #[derive(Debug, PartialEq)]
 pub enum TokenType {
     /// # If
