@@ -1,120 +1,69 @@
+/// Contains a list of functions used by the lexer to determine various
+/// characteristics of the scanned bytes.
 pub(crate) trait U8 {
-    fn is_0(&self) -> bool;
-    fn is_additive(&self) -> bool;
-    fn is_alpha(&self) -> bool;
-    fn is_b(&self) -> bool;
-    fn is_backslash(&self) -> bool;
-    fn is_bin(&self) -> bool;
-    fn is_colon(&self) -> bool;
-    fn is_digit(&self) -> bool;
-    fn is_double_quote(&self) -> bool;
-    fn is_e(&self) -> bool;
-    fn is_equals(&self) -> bool;
-    fn is_greater_than(&self) -> bool;
-    fn is_hex(&self) -> bool;
-    fn is_identifier(&self) -> bool;
-    fn is_leader_byte(&self) -> bool;
-    fn is_left_brace(&self) -> bool;
-    fn is_minus(&self) -> bool;
-    fn is_newline(&self) -> bool;
-    fn is_o(&self) -> bool;
-    fn is_oct(&self) -> bool;
-    fn is_period(&self) -> bool;
-    fn is_plus(&self) -> bool;
-    fn is_right_brace(&self) -> bool;
-    fn is_single_quote(&self) -> bool;
-    fn is_symbol(&self) -> bool;
-    fn is_trailing_byte(&self) -> bool;
-    fn is_u(&self) -> bool;
-    fn is_whitespace(&self) -> bool;
-    fn is_x(&self) -> bool;
-    fn unicode_length(&self) -> u8;
-}
-
-impl U8 for u8 {
-    /// Determines if the given byte is the digit _0_.
+    /// Determines if the given byte is the digit _'0'_.
     ///
     /// Includes only the following variant:
-    /// - zero | '0' | 48
+    /// - '0' | 48
     ///
-    /// Used in box literals.
+    /// Used in the prefix of box literals.
     ///
     /// Note: _box_ stands for **b**inary, **o**ctal or he**x**adecimal.
-    #[inline(always)]
-    fn is_0(&self) -> bool {
-        *self == 48
-    }
+    fn is_0(&self) -> bool;
 
     /// Determines if the given byte is an _additive_ symbol.
     ///
     /// Includes the following variants:
-    /// - plus  | '+' | 43
-    /// - minus | '-' | 45
+    /// - '+' | 43
+    /// - '-' | 45
     ///
-    /// Used in numeric literals.
-    #[inline(always)]
-    fn is_additive(&self) -> bool {
-        *self == 43 || *self == 45
-    }
+    /// Used in both integer and floating-point literals.
+    fn is_additive(&self) -> bool;
 
-    /// Determines if the given byte is a letter.
+    /// Determines if the given byte is a _letter_.
     ///
     /// Includes the following ranges:
     /// - 'A'..='Z' | 65..=90
     /// - 'a'..='z' | 97..=122
     ///
-    /// Used in numeric literal error handling.
-    #[inline(always)]
-    fn is_alpha(&self) -> bool {
-        *self >= 97 && *self <= 122 || *self >= 65 && *self <= 90
-    }
+    /// Used in both integer and floating-point literals.
+    fn is_alpha(&self) -> bool;
 
-    /// Determines if the given byte is the letter _b_.
+    /// Determines if the given byte is the letter _'B'_ or _'b'_.
     ///
     /// Includes both upper- and lowercase variants:
-    /// - uppercase b | 'B' | 66
-    /// - lowercase b | 'b' | 98
+    /// - 'B' | 66
+    /// - 'b' | 98
     ///
-    /// Used in binary literals.
-    #[inline(always)]
-    fn is_b(&self) -> bool {
-        *self == 98 || *self == 66
-    }
+    /// Used in the prefix of binary literals.
+    fn is_b(&self) -> bool;
 
     /// Determines if the given byte is the _backslash_.
     ///
     /// Includes only the following variant:
-    /// - backslash | '\'' | 92
+    /// - '\\' | 92
     ///
     /// Used as the escape character in character and string literals.
-    #[inline(always)]
-    fn is_backslash(&self) -> bool {
-        *self == 92
-    }
+    fn is_backslash(&self) -> bool;
 
     /// Determines if the given byte is a _binary_ digit.
     ///
     /// Includes the following variants:
-    /// - zero       | '0' | 48
-    /// - one        | '1' | 49
-    /// - underscore | '_' | 95
+    /// - '0' | 48
+    /// - '1' | 49
+    /// - '_' | 95
     ///
-    /// Used in binary literals. Underscores are permitted.
-    #[inline(always)]
-    fn is_bin(&self) -> bool {
-        *self == 48 || *self == 49 || *self == 95
-    }
+    /// Used in binary literals.
+    /// Underscores are permitted.
+    fn is_bin(&self) -> bool;
 
     /// Determines if the given byte is the _colon_.
     ///
     /// Includes only the following variant:
-    /// - colon | ':' | 58
+    /// - ':' | 58
     ///
-    /// Used as a built-in operator.
-    #[inline(always)]
-    fn is_colon(&self) -> bool {
-        *self == 58
-    }
+    /// Used as a built-in operator and in custom operators.
+    fn is_colon(&self) -> bool;
 
     /// Determines if the given byte is a _digit_.
     ///
@@ -122,58 +71,44 @@ impl U8 for u8 {
     /// - '0'..='9' | 48..=57
     ///
     /// Includes the following variant:
-    /// - underscore | '_' | 95
+    /// - '_' | 95
     ///
-    /// Used in numeric literals. Underscores are permitted.
-    #[inline(always)]
-    fn is_digit(&self) -> bool {
-        *self >= 48 && *self <= 57 || *self == 95
-    }
+    /// Used in both integer and floating-point literals.
+    /// Underscores are permitted.
+    fn is_digit(&self) -> bool;
 
     /// Determines if the given byte is the _double quote_.
     ///
     /// Includes only the following variant:
-    /// - double quote | '"' | 34
+    /// - '"' | 34
     ///
     /// Used as the delimiter for string literals.
-    #[inline(always)]
-    fn is_double_quote(&self) -> bool {
-        *self == 34
-    }
+    fn is_double_quote(&self) -> bool;
 
-    /// Determines if the given byte is the letter _e_.
+    /// Determines if the given byte is the letter _'E'_ or _'e'_.
     ///
     /// Includes both upper- and lowercase variants:
-    /// - uppercase e | 'E' | 69
-    /// - lowercase e | 'e' | 101
+    /// - 'E' | 69
+    /// - 'e' | 101
     ///
-    /// Used in numeric literals for scientific notation.
-    #[inline(always)]
-    fn is_e(&self) -> bool {
-        *self == 101 || *self == 69
-    }
+    /// Used in both integer and floating-point literals for exponentiation.
+    fn is_e(&self) -> bool;
 
-    /// Determines if the given byte is the _equality sign_.
+    /// Determines if the given byte is the _equals_ sign.
     ///
     /// Includes only the following variant:
-    /// - equality sign | '=' | 69
+    /// - '=' | 61
     ///
-    /// Used as a built-in operator.
-    #[inline(always)]
-    fn is_equals(&self) -> bool {
-        *self == 61
-    }
+    /// Used as a built-in operator and in custom operators.
+    fn is_equals(&self) -> bool;
 
-    /// Determines if the given byte is the _greater than sign_.
+    /// Determines if the given byte is the _greater than_ sign.
     ///
     /// Includes only the following variant:
-    /// - greater than sign | '>' | 62
+    /// - '>' | 62
     ///
-    /// Used in the built-in arrow symbol.
-    #[inline(always)]
-    fn is_greater_than(&self) -> bool {
-        *self == 62
-    }
+    /// Used in the built-in arrow operator and in custom operators.
+    fn is_greater_than(&self) -> bool;
 
     /// Determines if the given byte is a _hexadecimal_ digit.
     ///
@@ -183,16 +118,11 @@ impl U8 for u8 {
     /// - 'a'..='f' | 97..=102
     ///
     /// Includes the following variant:
-    /// - underscore | '_' | 95
+    /// - '_' | 95
     ///
-    /// Used in hexadecimal literals. Underscore are permitted.
-    #[inline(always)]
-    fn is_hex(&self) -> bool {
-        *self >= 48 && *self <= 57
-            || *self >= 65 && *self <= 70
-            || *self >= 97 && *self <= 102
-            || *self == 95
-    }
+    /// Used in hexadecimal literals.
+    /// Underscore are permitted.
+    fn is_hex(&self) -> bool;
 
     /// Determines if the given byte is valid in an _identifier_.
     ///
@@ -202,9 +132,239 @@ impl U8 for u8 {
     /// - 'a'..='z' | 97..=122
     ///
     /// Includes the following variant:
-    /// - underscore | '_' | 95
+    /// - '_' | 95
     ///
-    /// Used only for connecting bytes. Underscores are permitted.
+    /// Used only for trailing bytes in an identifier.
+    /// Underscores are permitted.
+    fn is_identifier(&self) -> bool;
+
+    /// Determines if the given byte is a valid UTF-8 _leader byte_.
+    ///
+    /// Includes the following variants:
+    /// - 110xxxxx | 2 bytes
+    /// - 1110xxxx | 3 bytes
+    /// - 11110xxx | 4 bytes
+    ///
+    /// Used in character literals containing a UTF-8 character.
+    fn is_leader_byte(&self) -> bool;
+
+    /// Determines if the given byte is the _left brace_.
+    ///
+    /// Includes only the following variant:
+    /// - '{' | 123
+    ///
+    /// Used in character literals and multiline comments.
+    fn is_left_brace(&self) -> bool;
+
+    /// Determines if the given byte is the _line feed_.
+    ///
+    /// Includes only the following variant:
+    /// - '\n' | 10
+    ///
+    /// Used in single-line comments.
+    fn is_line_feed(&self) -> bool;
+
+    /// Determines if the given byte is the _minus_ sign.
+    ///
+    /// Includes only the following variant:
+    /// - '-' | 45
+    ///
+    /// Used as the delimiter for single-line and multiline comments.
+    /// Used in the arrow operator and in custom operators.
+    fn is_minus(&self) -> bool;
+
+    /// Determines if the given byte is the letter _'O'_ or _'o'_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - 'O' | 79
+    /// - 'o' | 111
+    ///
+    /// Used in the prefix of octal literals.
+    fn is_o(&self) -> bool;
+
+    /// Determines if the given byte is an _octal_ digit.
+    ///
+    /// Includes the following range:
+    /// - '0'..='7' | 48..=55
+    ///
+    /// Includes the following variant:
+    /// - '_' | 95
+    ///
+    /// Used in octal literals.
+    /// Underscores are permitted.
+    fn is_oct(&self) -> bool;
+
+    /// Determines if the given byte is the _period_.
+    ///
+    /// Includes only the following variant:
+    /// - '.' | 46
+    ///
+    /// Used in floating-point literals.
+    fn is_period(&self) -> bool;
+
+    /// Determines if the given byte is the _plus_ sign.
+    ///
+    /// Includes only the following variant:
+    /// - '+' | 43
+    ///
+    /// Used in both integer and floating-point literals.
+    fn is_plus(&self) -> bool;
+
+    /// Determines if the given byte is the _right brace_.
+    ///
+    /// Includes only the following variant:
+    /// - '}' | 125
+    ///
+    /// Used in character literals and multiline comments.
+    fn is_right_brace(&self) -> bool;
+
+    /// Determines if the given byte is the _single quote_.
+    ///
+    /// Includes only the following variant:
+    /// - '\'' | 39
+    ///
+    /// Used as the delimiter for character literals.
+    fn is_single_quote(&self) -> bool;
+
+    /// Determines if the given byte is a _symbol_.
+    ///
+    /// Includes the following variants:
+    /// - '!' | 33
+    /// - '$' | 36
+    /// - '%' | 37
+    /// - '&' | 38
+    /// - '*' | 42
+    /// - '+' | 43
+    /// - '-' | 45
+    /// - '/' | 47
+    /// - ':' | 58
+    /// - '<' | 60
+    /// - '=' | 61
+    /// - '>' | 62
+    /// - '?' | 63
+    /// - '@' | 64
+    /// - '\\' | 92
+    /// - '^' | 94
+    /// - '|' | 124
+    /// - '~' | 126
+    ///
+    /// Used in custom operators.
+    ///
+    /// Note: _'-'_ and _'='_ are also used as built-in operators.
+    fn is_symbol(&self) -> bool;
+
+    /// Determines if the given byte is a valid UTF-8 _trailing byte_.
+    ///
+    /// Includes the following variant:
+    /// - 10xxxxxx
+    ///
+    /// Used in character literals containing a UTF-8 character.
+    fn is_trailing_byte(&self) -> bool;
+
+    /// Determines if the given byte is the letter _'U'_ or _'u'_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - 'U' | 85
+    /// - 'u' | 117
+    ///
+    /// Used in character literals for unicode escape sequences.
+    fn is_u(&self) -> bool;
+
+    /// Determines if the given character is _whitespace_.
+    ///
+    /// Includes the following variants:
+    /// - '\t' | 9
+    /// - '\n' | 10
+    /// - '\v' | 11
+    /// - '\f' | 12
+    /// - '\r' | 13
+    /// - ' '  | 32
+    fn is_whitespace(&self) -> bool;
+
+    /// Determines if the given character is the letter _'X'_ or _'x'_.
+    ///
+    /// Includes both upper- and lowercase variants:
+    /// - 'X' | 88
+    /// - 'x' | 120
+    ///
+    /// Used in the prefix of hexadecimal literals.
+    fn is_x(&self) -> bool;
+
+    /// Returns the length of a unicode character based on the leader byte.
+    ///
+    /// Used in character literals.
+    fn unicode_length(&self) -> u8;
+}
+
+impl U8 for u8 {
+    #[inline(always)]
+    fn is_0(&self) -> bool {
+        *self == 48
+    }
+
+    #[inline(always)]
+    fn is_additive(&self) -> bool {
+        *self == 43 || *self == 45
+    }
+
+    #[inline(always)]
+    fn is_alpha(&self) -> bool {
+        *self >= 97 && *self <= 122 || *self >= 65 && *self <= 90
+    }
+
+    #[inline(always)]
+    fn is_b(&self) -> bool {
+        *self == 98 || *self == 66
+    }
+
+    #[inline(always)]
+    fn is_backslash(&self) -> bool {
+        *self == 92
+    }
+
+    #[inline(always)]
+    fn is_bin(&self) -> bool {
+        *self == 48 || *self == 49 || *self == 95
+    }
+
+    #[inline(always)]
+    fn is_colon(&self) -> bool {
+        *self == 58
+    }
+
+    #[inline(always)]
+    fn is_digit(&self) -> bool {
+        *self >= 48 && *self <= 57 || *self == 95
+    }
+
+    #[inline(always)]
+    fn is_double_quote(&self) -> bool {
+        *self == 34
+    }
+
+    #[inline(always)]
+    fn is_e(&self) -> bool {
+        *self == 101 || *self == 69
+    }
+
+    #[inline(always)]
+    fn is_equals(&self) -> bool {
+        *self == 61
+    }
+
+    #[inline(always)]
+    fn is_greater_than(&self) -> bool {
+        *self == 62
+    }
+
+    #[inline(always)]
+    fn is_hex(&self) -> bool {
+        *self >= 48 && *self <= 57
+            || *self >= 65 && *self <= 70
+            || *self >= 97 && *self <= 102
+            || *self == 95
+    }
+
     #[inline(always)]
     fn is_identifier(&self) -> bool {
         *self >= 97 && *self <= 122
@@ -213,189 +373,99 @@ impl U8 for u8 {
             || *self == 95
     }
 
-    /// Determines if the given byte is a valid UTF-8 _leader byte_.
-    ///
-    /// Used in character literals containing a UTF-8 character.
     #[inline(always)]
     fn is_leader_byte(&self) -> bool {
         *self & 0xE0 == 0xC0 || *self & 0xF0 == 0xE0 || *self & 0xF8 == 0xF0
     }
 
-    /// Determines if the given byte is the _left curly bracket_.
-    ///
-    /// Includes only the following variant:
-    /// - left curly bracket | '{' | 123
-    ///
-    /// Used in character literals.
     #[inline(always)]
     fn is_left_brace(&self) -> bool {
         *self == 123
     }
 
-    /// Determines if the given byte is the _minus sign_.
-    ///
-    /// Includes only the following variant:
-    /// - minus | '-' | 45
-    ///
-    /// Used in line comments.
+    #[inline(always)]
+    fn is_line_feed(&self) -> bool {
+        *self == 10
+    }
+
     #[inline(always)]
     fn is_minus(&self) -> bool {
         *self == 45
     }
 
-    /// Determines if the given byte is the _newline_.
-    ///
-    /// Includes only the following variant:
-    /// - newline | '\n' | 10
-    ///
-    /// Used in line comments.
-    #[inline(always)]
-    fn is_newline(&self) -> bool {
-        *self == 10
-    }
-
-    /// Determines if the given byte is the letter _o_.
-    ///
-    /// Includes both upper- and lowercase variants:
-    /// - uppercase o | 'O' | 79
-    /// - lowercase o | 'o' | 111
-    ///
-    /// Used in octal literals.
     #[inline(always)]
     fn is_o(&self) -> bool {
         *self == 111 || *self == 79
     }
 
-    /// Determines if the given byte is an _octal_ digit.
-    ///
-    /// Includes the following range:
-    /// - '0'..='7' | 48..=55
-    ///
-    /// Includes the following variant:
-    /// - underscore | '_' | 95
-    ///
-    /// Used in octal literals. Underscores are permitted.
     #[inline(always)]
     fn is_oct(&self) -> bool {
         *self >= 48 && *self <= 55 || *self == 95
     }
 
-    /// Determines if the given byte is the _period_.
-    ///
-    /// Includes only the following variant:
-    /// - period | '.' | 46
-    ///
-    /// Used in floating-point literals.
     #[inline(always)]
     fn is_period(&self) -> bool {
         *self == 46
     }
 
-    /// Determines if the given byte is the _plus_ symbol.
-    ///
-    /// Includes only the following variant:
-    /// - plus | '+' | 43
-    ///
-    /// Used in numeric literals.
     #[inline(always)]
     fn is_plus(&self) -> bool {
         *self == 43
     }
 
-    /// Determines if the given byte is the _right curly bracket_.
-    ///
-    /// Includes only the following variant:
-    /// - right curly bracket | '}' | 125
-    ///
-    /// Used in character literals.
     #[inline(always)]
     fn is_right_brace(&self) -> bool {
         *self == 125
     }
 
-    /// Determines if the given byte is the _single quote_.
-    ///
-    /// Includes only the following variant:
-    /// - single quote | '\'' | 39
-    ///
-    /// Used as the delimiter for character literals.
     #[inline(always)]
     fn is_single_quote(&self) -> bool {
         *self == 39
     }
 
-    /// Determines if the given byte is a _symbol_.
     #[inline(always)]
     fn is_symbol(&self) -> bool {
         *self == 33
             || *self >= 36 && *self <= 38
+            || *self == 42
             || *self == 43
-            || *self == 44
             || *self == 45
             || *self == 47
             || *self == 58
             || *self >= 60 && *self <= 64
+            || *self == 92
             || *self == 94
             || *self == 124
             || *self == 126
     }
 
-    /// Determines if the given byte is a valid UTF-8 _trailing byte_.
-    ///
-    /// Used in character literals containing a UTF-8 character.
     #[inline(always)]
     fn is_trailing_byte(&self) -> bool {
         *self & 0xC0 == 0x80
     }
 
-    /// Determines if the given byte is the letter _u_.
-    ///
-    /// Includes both upper- and lowercase variants:
-    /// - uppercase u | 'U' | 85
-    /// - lowercase u | 'u' | 117
-    ///
-    /// Used in character literals.
     #[inline(always)]
     fn is_u(&self) -> bool {
         *self == 117 || *self == 85
     }
 
-    /// Determines if the given character is _whitespace_.
-    ///
-    /// Includes the following variants:
-    /// - horizontal tab  | '\t' | 9
-    /// - line feed       | '\n' | 10
-    /// - vertical tab    | '\v' | 11
-    /// - form feed       | '\f' | 12
-    /// - carriage return | '\r' | 13
-    /// - space           | ' '  | 32
     #[inline(always)]
     fn is_whitespace(&self) -> bool {
         *self == 32 || *self >= 9 && *self <= 13
     }
 
-    /// Determines if the given character is the letter _x_.
-    ///
-    /// Includes both upper- and lowercase variants:
-    /// - uppercase x | 'X' | 88
-    /// - lowercase x | 'x' | 120
-    ///
-    /// Used in hexadecimal literals.
     #[inline(always)]
     fn is_x(&self) -> bool {
         *self == 120 || *self == 88
     }
 
-    /// Returns the length of a unicode character.
-    ///
-    /// Used in character literals.
     fn unicode_length(&self) -> u8 {
         if *self & 0xE0 == 0xC0 {
             return 2;
         } else if *self & 0xF0 == 0xE0 {
             return 3;
-        } else {
-            return 4;
         }
+
+        return 4;
     }
 }

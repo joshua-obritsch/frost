@@ -129,7 +129,7 @@ impl<'a> Lexer<'a> {
     /// Consumes a line comment.
     fn take_line_comment(&mut self) -> TokenType {
         // Consumes subsequent bytes until byte is '\n'.
-        self.take_until(U8::is_newline);
+        self.take_until(U8::is_line_feed);
 
         // Consumes '\n'.
         self.take_byte();
