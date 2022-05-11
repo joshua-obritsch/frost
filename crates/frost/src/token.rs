@@ -1,3 +1,12 @@
+/// Represents a token scanned by the lexer.
+#[derive(Debug, PartialEq)]
+pub struct Token<'a> {
+    pub end_pos: usize,
+    pub start_pos: usize,
+    pub text: &'a [u8],
+    pub type_: TokenType,
+}
+
 /// Represents the type of token scanned by the lexer.
 #[derive(Debug, PartialEq)]
 pub enum TokenType {

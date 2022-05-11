@@ -1,6 +1,7 @@
 use crate::token::*;
 use crate::u8::*;
 
+/// A lexer for the Frost programming language.
 pub struct Lexer<'a> {
     cursor: usize,
     text: &'a [u8],
@@ -15,8 +16,43 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Retrieves the next token in the stream.
-    pub fn next(&mut self) -> TokenType {
+    /// Scans the entire byte stream.
+    pub fn scan(&mut self) -> Vec<Token> {
+        // Defines new vector to store stream of tokens.
+        let mut tokens: Vec<Token> = Vec::new();
+
+        loop {
+            // Breaks if stream is exhausted.
+            if self.end_of_stream() {
+                break;
+            }
+
+            // Stores current cursor position in stream marking start of token.
+            let start_pos = self.cursor;
+
+            // Retrieves next token type in stream.
+            let type_ = self.next_token_type();
+
+            // Stores current cursor position in stream marking end of token.
+            let end_pos = self.cursor;
+
+            // Stores reference to token text.
+            let text = &self.text[start_pos..end_pos];
+
+            // Adds token to vector.
+            tokens.push(Token {
+                end_pos,
+                start_pos,
+                text,
+                type_,
+            });
+        }
+
+        tokens
+    }
+
+    /// Retrieves the next token type in the stream.
+    fn next_token_type(&mut self) -> TokenType {
         match self.text[self.cursor] {
             32 | 9..=13 => self.take_whitespace(),
             65..=90 | 97..=122 | 95 => self.take_identifier(),
@@ -785,7 +821,7 @@ mod tests {
     fn check(text: &str, token_type: TokenType) {
         let mut lexer = Lexer::new(text);
 
-        assert_eq!(lexer.next(), token_type);
+        assert_eq!(lexer.next_token_type(), token_type);
     }
 
     #[test]
