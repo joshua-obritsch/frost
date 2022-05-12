@@ -4,6 +4,7 @@ use crate::u8::*;
 /// A lexer for the Frost programming language.
 pub struct Lexer<'a> {
     cursor: usize,
+    line_number: usize,
     text: &'a [u8],
 }
 
@@ -12,6 +13,7 @@ impl<'a> Lexer<'a> {
     pub fn new(text: &'a str) -> Lexer {
         Lexer {
             cursor: 0,
+            line_number: 0,
             text: text.as_bytes(),
         }
     }
@@ -30,6 +32,9 @@ impl<'a> Lexer<'a> {
             // Stores current cursor position in stream marking start of token.
             let start_pos = self.cursor;
 
+            // Stores current line number.
+            let line_number = self.line_number;
+
             // Retrieves next token type in stream.
             let type_ = self.next_token_type();
 
@@ -42,6 +47,7 @@ impl<'a> Lexer<'a> {
             // Adds token to vector.
             tokens.push(Token {
                 end_pos,
+                line_number,
                 start_pos,
                 text,
                 type_,
@@ -79,8 +85,11 @@ impl<'a> Lexer<'a> {
 
     /// Consumes a binary literal.
     fn take_binary_literal(&mut self) -> TokenType {
-        // Errors if stream is exhausted.
-        if self.end_of_stream() {
+        // Consumes 'B' or 'b'.
+        self.take_byte();
+
+        // Errors if stream is exhausted or byte is non-binary.
+        if self.end_of_stream() || !self.this_byte().is_binary() {
             return TokenType::Error;
         }
 
@@ -342,8 +351,11 @@ impl<'a> Lexer<'a> {
 
     /// Consumes a hexadecimal literal.
     fn take_hexadecimal_literal(&mut self) -> TokenType {
-        // Errors if stream is exhausted.
-        if self.end_of_stream() {
+        // Consumes 'X' or 'x'.
+        self.take_byte();
+
+        // Errors if stream is exhausted or byte is non-hexadecimal.
+        if self.end_of_stream() || !self.this_byte().is_hexadecimal() {
             return TokenType::Error;
         }
 
@@ -566,8 +578,11 @@ impl<'a> Lexer<'a> {
 
     /// Consumes an octal literal.
     fn take_octal_literal(&mut self) -> TokenType {
-        // Errors if stream is exhausted.
-        if self.end_of_stream() {
+        // Consumes 'O' or 'o'.
+        self.take_byte();
+
+        // Errors if stream is exhausted or byte is non-octal.
+        if self.end_of_stream() || !self.this_byte().is_octal() {
             return TokenType::Error;
         }
 
@@ -745,8 +760,25 @@ impl<'a> Lexer<'a> {
 
     /// Consumes whitespace.
     fn take_whitespace(&mut self) -> TokenType {
-        // Consumes subsequent whitespace bytes.
-        self.take_while(U8::is_whitespace);
+        loop {
+            // Consumes byte.
+            self.take_byte();
+
+            // Breaks if stream is exhausted.
+            if self.end_of_stream() {
+                break;
+            }
+
+            // Increments line number if byte is '\n'.
+            if self.this_byte().is_line_feed() {
+                self.line_number += 1;
+            }
+
+            // Breaks if byte is non-whitespace.
+            if !self.this_byte().is_whitespace() {
+                break;
+            }
+        }
 
         TokenType::Whitespace
     }
