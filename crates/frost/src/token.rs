@@ -2,10 +2,9 @@
 #[derive(Debug, PartialEq)]
 pub struct Token<'a> {
     pub end_pos: usize,
-    pub line_number: usize,
     pub start_pos: usize,
     pub text: &'a [u8],
-    pub type_: TokenType,
+    pub type_: Result<TokenType, TokenType>,
 }
 
 /// Represents the type of token scanned by the lexer.
