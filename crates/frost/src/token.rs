@@ -343,13 +343,21 @@ pub enum TokenType {
     /// -}
     BlockComment,
 
-    /// # Identifier
+    /// # Lowercase Identifier
     ///
-    /// Represents an identifier.
+    /// Represents a lowercase identifier.
     ///
     /// Example:
     /// firstName
-    Identifier,
+    LowerIdent,
+
+    /// # Uppercase Identifier
+    ///
+    /// Represents an uppercase identifier.
+    ///
+    /// Example:
+    /// Int
+    UpperIdent,
 
     /// # Custom Operator
     ///

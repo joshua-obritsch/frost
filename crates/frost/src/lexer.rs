@@ -55,7 +55,8 @@ impl<'a> Lexer<'a> {
     fn next_token_type(&mut self) -> Result<TokenType, TokenType> {
         match self.text[self.cursor] {
             32 | 9..=13 => self.take_whitespace(),
-            65..=90 | 97..=122 | 95 => self.take_identifier(),
+            65..=90 => self.take_uppercase_identifier(),
+            97..=122 | 95 => self.take_lowercase_identifier(),
             48..=57 => self.take_number_literal(),
             34 => self.take_string_literal(),
             39 => self.take_character_literal(),
@@ -366,41 +367,6 @@ impl<'a> Lexer<'a> {
         Ok(TokenType::HexLit)
     }
 
-    /// Consumes an identifier or keyword.
-    fn take_identifier(&mut self) -> Result<TokenType, TokenType> {
-        // Stores current cursor position in stream.
-        let start_pos = self.cursor;
-
-        // Consumes subsequent identifier bytes.
-        self.take_while(U8::is_identifier);
-
-        // Stores reference to obtained identifier.
-        let identifier = &self.text[start_pos..self.cursor];
-
-        // Captures keywords if present or defaults to identifier.
-        Ok(match identifier {
-            b"if" => TokenType::If,
-            b"then" => TokenType::Then,
-            b"else" => TokenType::Else,
-            b"case" => TokenType::Case,
-            b"of" => TokenType::Of,
-            b"let" => TokenType::Let,
-            b"in" => TokenType::In,
-            b"infix" => TokenType::Infix,
-            b"left" => TokenType::Left,
-            b"right" => TokenType::Right,
-            b"non" => TokenType::Non,
-            b"module" => TokenType::Module,
-            b"import" => TokenType::Import,
-            b"exposing" => TokenType::Exposing,
-            b"as" => TokenType::As,
-            b"where" => TokenType::Where,
-            b"type" => TokenType::Type,
-            b"alias" => TokenType::Alias,
-            _ => TokenType::Identifier,
-        })
-    }
-
     /// Consumes an integer literal exponent.
     fn take_integer_exponent(&mut self) -> Result<TokenType, TokenType> {
         // Consumes 'E' or 'e'.
@@ -439,6 +405,41 @@ impl<'a> Lexer<'a> {
         self.take_until(U8::is_line_feed);
 
         Ok(TokenType::LineComment)
+    }
+
+    /// Consumes a lowercase identifier or keyword.
+    fn take_lowercase_identifier(&mut self) -> Result<TokenType, TokenType> {
+        // Stores current cursor position in stream.
+        let start_pos = self.cursor;
+
+        // Consumes subsequent identifier bytes.
+        self.take_while(U8::is_identifier);
+
+        // Stores reference to obtained identifier.
+        let identifier = &self.text[start_pos..self.cursor];
+
+        // Captures keywords if present or defaults to identifier.
+        Ok(match identifier {
+            b"if" => TokenType::If,
+            b"then" => TokenType::Then,
+            b"else" => TokenType::Else,
+            b"case" => TokenType::Case,
+            b"of" => TokenType::Of,
+            b"let" => TokenType::Let,
+            b"in" => TokenType::In,
+            b"infix" => TokenType::Infix,
+            b"left" => TokenType::Left,
+            b"right" => TokenType::Right,
+            b"non" => TokenType::Non,
+            b"module" => TokenType::Module,
+            b"import" => TokenType::Import,
+            b"exposing" => TokenType::Exposing,
+            b"as" => TokenType::As,
+            b"where" => TokenType::Where,
+            b"type" => TokenType::Type,
+            b"alias" => TokenType::Alias,
+            _ => TokenType::LowerIdent,
+        })
     }
 
     /// Consumes the minus operator, the arrow operator, a custom operator
@@ -752,6 +753,14 @@ impl<'a> Lexer<'a> {
         Ok(TokenType::CharLit)
     }
 
+    /// Consumes an uppercase identifier.
+    fn take_uppercase_identifier(&mut self) -> Result<TokenType, TokenType> {
+        // Consumes subsequent identifier bytes.
+        self.take_while(U8::is_identifier);
+
+        Ok(TokenType::UpperIdent)
+    }
+
     /// Consumes whitespace.
     fn take_whitespace(&mut self) -> Result<TokenType, TokenType> {
         // Consumes subsequent whitespace bytes.
@@ -963,14 +972,18 @@ mod tests {
     }
 
     #[test]
-    fn lex_identifier() {
-        check("a", TokenType::Identifier);
-        check("hello", TokenType::Identifier);
-        check("Hello", TokenType::Identifier);
-        check("my_name", TokenType::Identifier);
-        check("MyName", TokenType::Identifier);
-        check("identifier", TokenType::Identifier);
-        check("hi123", TokenType::Identifier);
+    fn lex_lowercase_identifier() {
+        check("a", TokenType::LowerIdent);
+        check("hello", TokenType::LowerIdent);
+        check("my_name", TokenType::LowerIdent);
+        check("identifier", TokenType::LowerIdent);
+        check("hi123", TokenType::LowerIdent);
+    }
+
+    #[test]
+    fn lex_uppercase_identifier() {
+        check("Hello", TokenType::UpperIdent);
+        check("MyName", TokenType::UpperIdent);
     }
 
     #[test]
