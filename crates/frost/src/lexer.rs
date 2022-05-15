@@ -282,9 +282,17 @@ impl<'a> Lexer<'a> {
         // Consumes byte.
         self.take_byte();
 
-        // Errors if stream is exhausted or byte is not '\''.
-        if self.end_of_stream() || !self.this_byte().is_single_quote() {
-            return Err(ErrorType::TODO);
+        // Errors if stream is exhausted.
+        if self.end_of_stream() {
+            return Err(ErrorType::MissingSingleQuote);
+        }
+
+        // Errors if byte is not '\''.
+        if !self.this_byte().is_single_quote() {
+            // Consumes byte.
+            self.take_byte();
+
+            return Err(ErrorType::MissingSingleQuote);
         }
 
         // Consumes '\''.
