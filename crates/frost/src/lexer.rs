@@ -41,7 +41,6 @@ impl<'a> Lexer<'a> {
 
             // Adds token to vector.
             tokens.push(Token {
-                end_pos,
                 start_pos,
                 text,
                 type_,

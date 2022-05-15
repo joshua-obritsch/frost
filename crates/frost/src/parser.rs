@@ -2,16 +2,16 @@ use crate::node::*;
 use crate::token::*;
 
 pub struct Parser<'a> {
-    cursor: usize,
-    tokens: &'a Vec<Token<'a>>,
+    pub cursor: usize,
+    pub tokens: &'a Vec<Token<'a>>,
 }
 
 impl<'a> Parser<'a> {
-    fn new(tokens: &'a Vec<Token<'a>>) -> Parser {
+    pub fn new(tokens: &'a Vec<Token<'a>>) -> Parser {
         Parser { cursor: 0, tokens }
     }
 
-    fn scan(&mut self) -> Vec<NodeType> {
+    pub fn scan(&mut self) -> Vec<NodeType> {
         let nodes: Vec<NodeType> = Vec::new();
 
         loop {
