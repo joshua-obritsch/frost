@@ -1,11 +1,9 @@
 use frost::lexer::*;
 
 fn main() {
-    let mut lexer = Lexer::new("test = '");
+    let mut lexer = Lexer::new("{-");
 
-    lexer.scan();
-
-    for error in lexer.errors {
+    if let Err(error) = lexer.scan() {
         println!("{}", error);
     }
 }
