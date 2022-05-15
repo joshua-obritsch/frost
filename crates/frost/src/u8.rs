@@ -129,6 +129,20 @@ pub(crate) trait U8 {
     /// Used as a built-in operator and in custom operators.
     fn is_equals(&self) -> bool;
 
+    /// Determines if the given byte is a valid _escape character_.
+    ///
+    /// Includes the following variants:
+    /// - '"' | 34
+    /// - '\'' | 39
+    /// - '\\' | 92
+    /// - 'n' | 110
+    /// - 'r' | 114
+    /// - 't' | 116
+    /// - 'u' | 117
+    ///
+    /// Used in character literals.
+    fn is_escape_character(&self) -> bool;
+
     /// Determines if the given byte is the _greater than_ sign.
     ///
     /// Includes only the following variant:
@@ -369,6 +383,17 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
+    fn is_escape_character(&self) -> bool {
+        *self == 34
+            || *self == 39
+            || *self == 92
+            || *self == 110
+            || *self == 114
+            || *self == 116
+            || *self == 117
+    }
+
+    #[inline(always)]
     fn is_greater_than(&self) -> bool {
         *self == 62
     }
@@ -467,5 +492,28 @@ impl U8 for u8 {
         }
 
         return 4;
+    }
+}
+
+pub(crate) trait RefArrayU8 {
+    fn to_hex(&self) -> i64;
+}
+
+impl RefArrayU8 for &[u8] {
+    fn to_hex(&self) -> i64 {
+        let mut result: i64 = 0;
+
+        for (i, byte) in self.iter().rev().enumerate() {
+            let value = match byte {
+                48..=57 => byte - 48,
+                65..=70 => byte - 55,
+                97..=102 => byte - 87,
+                _ => unreachable!(),
+            };
+
+            result += (16 as i64).pow(i as u32) * (value as i64);
+        }
+
+        result
     }
 }

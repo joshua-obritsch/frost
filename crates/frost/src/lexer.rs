@@ -192,7 +192,7 @@ impl<'a> Lexer<'a> {
 
                 // Errors if stream is exhausted.
                 if self.end_of_stream() {
-                    return Err(ErrorType::TODO);
+                    return Err(ErrorType::EndlessComment);
                 }
 
                 // Continues if byte is '-'.
@@ -211,7 +211,7 @@ impl<'a> Lexer<'a> {
 
                 // Errors if stream is exhausted.
                 if self.end_of_stream() {
-                    return Err(ErrorType::TODO);
+                    return Err(ErrorType::EndlessComment);
                 }
 
                 // Handles case where byte is '}'.
@@ -250,7 +250,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::TODO);
+                return Err(ErrorType::UnknownEscape);
             }
 
             // Consumes unicode escape sequence if byte is 'U' or 'u'.
@@ -258,12 +258,17 @@ impl<'a> Lexer<'a> {
                 return self.take_unicode_escape_sequence();
             }
 
+            // Errors if byte is non-escape character.
+            if !self.this_byte().is_escape_character() {
+                return Err(ErrorType::UnknownEscape);
+            }
+
             // Consumes byte.
             self.take_byte();
 
             // Errors if stream is exhausted or byte is not '\''.
             if self.end_of_stream() || !self.this_byte().is_single_quote() {
-                return Err(ErrorType::TODO);
+                return Err(ErrorType::MissingSingleQuote);
             }
 
             return Ok(TokenType::CharLit);
@@ -778,7 +783,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted or byte is not '{'.
         if self.end_of_stream() || !self.this_byte().is_left_brace() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::BadUnicodeEscape);
         }
 
         // Consumes '{'.
@@ -786,39 +791,38 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted or byte is non-hexadecimal.
         if self.end_of_stream() || !self.this_byte().is_hexadecimal() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::BadUnicodeEscape);
         }
 
-        // Restricts the number of hexadecimal digits to five.
-        for _ in 0..4 {
+        // Stores starting position of code point.
+        let start_pos = self.cursor;
+
+        loop {
             // Consumes hexadecimal digit.
             self.take_byte();
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::TODO);
+                return Err(ErrorType::BadUnicodeEscape);
             }
 
             // Breaks if byte is '}'.
             if self.this_byte().is_right_brace() {
-                // Releases '}'.
-                self.free_byte();
-
                 break;
             }
 
             // Errors if byte is non-hexadecimal.
             if !self.this_byte().is_hexadecimal() {
-                return Err(ErrorType::TODO);
+                return Err(ErrorType::BadUnicodeEscape);
             }
         }
 
-        // Consumes hexadecimal digit.
-        self.take_byte();
+        // Stores code point.
+        let code_point = &self.text[start_pos..self.cursor];
 
-        // Errors if stream is exhausted or byte is not '}'.
-        if self.end_of_stream() || !self.this_byte().is_right_brace() {
-            return Err(ErrorType::TODO);
+        // Errors if code point is invalid.
+        if code_point.to_hex() > 0x10FFFF {
+            return Err(ErrorType::BadCodePoint);
         }
 
         // Consumes '}'.
@@ -826,7 +830,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted or byte is not '\''.
         if self.end_of_stream() || !self.this_byte().is_single_quote() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::MissingSingleQuote);
         }
 
         // Consumes '\''.

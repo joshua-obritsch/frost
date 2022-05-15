@@ -13,13 +13,20 @@ impl<'a> fmt::Display for LexicalError<'a> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let error = Error::from_type(&self.error_type);
         let line_text = str::from_utf8(self.line_text).unwrap().to_string();
-        let offset = match error.underline_type {
-            UnderlineType::Character => self.line_number.to_string().len() + self.token_end + 2,
-            UnderlineType::Token => self.line_number.to_string().len() + self.token_start + 2,
-        };
+        let indent = self.line_number.to_string().len() + 2;
+        let offset = indent
+            + match error.underline_type {
+                UnderlineType::Character => self.token_end,
+                UnderlineType::Stripped | UnderlineType::StrippedLeft => self.token_start + 1,
+                UnderlineType::Token => self.token_start,
+                UnderlineType::Fixed(_, offset) => self.token_start + offset,
+            };
         let repeat = match error.underline_type {
             UnderlineType::Character => 1,
+            UnderlineType::Stripped => self.token_end - self.token_start - 1,
+            UnderlineType::StrippedLeft => self.token_end - self.token_start,
             UnderlineType::Token => self.token_end - self.token_start,
+            UnderlineType::Fixed(length, _) => length,
         };
 
         writeln!(f, "-- {:-<77}", error.header)?;
@@ -33,7 +40,7 @@ impl<'a> fmt::Display for LexicalError<'a> {
             (0..repeat).map(|_| "^").collect::<String>(),
         )?;
 
-        write!(f, "{}", error.suggestion)?;
+        writeln!(f, "{}", error.suggestion)?;
 
         Ok(())
     }
@@ -49,6 +56,30 @@ struct Error {
 impl Error {
     fn from_type(error_type: &ErrorType) -> Error {
         match error_type {
+            ErrorType::BadCodePoint => Error {
+                header: "BAD UNICODE ESCAPE ",
+                problem: r#"
+This is not a valid code point:"#,
+                suggestion: r#"
+The valid code points are between 0 and 10FFFF inclusive."#,
+                underline_type: UnderlineType::StrippedLeft,
+            },
+            ErrorType::BadUnicodeEscape => Error {
+                header: "BAD UNICODE ESCAPE ",
+                problem: r#"
+I ran into an invalid Unicode escape:"#,
+                suggestion: r#"
+Here are some examples of valid Unicode escapes:
+
+    \u{0041}
+    \u{03BB}
+    \u{6728}
+    \u{1F60A}
+
+Notice that the code point is always surrounded by curly braces. Maybe you are
+missing the opening or closing curly brace?"#,
+                underline_type: UnderlineType::Stripped,
+            },
             ErrorType::EndlessComment => Error {
                 header: "ENDLESS COMMENT ",
                 problem: r#"
@@ -59,7 +90,7 @@ Add a -} somewhere after this to end the comment.
 Hint: Multiline comments can be nested in Frost, so {- {- -} -} is a comment
 that happens to contain another comment. Like parentheses and curly braces, the
 start and end markers must always be balanced. Maybe that is the problem?"#,
-                underline_type: UnderlineType::Token,
+                underline_type: UnderlineType::Fixed(2, 0),
             },
             ErrorType::MissingSingleQuote => Error {
                 header: "MISSING SINGLE QUOTE ",
@@ -69,6 +100,28 @@ seeing the closing single quote:"#,
                 suggestion: r#"
 Add a closing single quote here!"#,
                 underline_type: UnderlineType::Character,
+            },
+            ErrorType::UnknownEscape => Error {
+                header: "UNKNOWN ESCAPE ",
+                problem: r#"
+Backslashes always start escaped characters, but I do not recognize this one:"#,
+                suggestion: r#"
+Valid escape characters include:
+
+    \n
+    \r
+    \t
+    \"
+    \'
+    \\
+    \u{003D}
+
+Do you want one of those instead? Maybe you need \\ to escape a backslash?
+
+Note: The last style lets you encode ANY character by its Unicode code point.
+That means \u{0009} and \t are the same. You can use that style for anything
+not covered by the other six escapes!"#,
+                underline_type: UnderlineType::Fixed(2, 1),
             },
             ErrorType::TODO => Error {
                 header: "TODO ",
@@ -82,11 +135,17 @@ Add a closing single quote here!"#,
 
 enum UnderlineType {
     Character,
+    Stripped,
+    StrippedLeft,
     Token,
+    Fixed(usize, usize),
 }
 
 pub enum ErrorType {
+    BadCodePoint,
+    BadUnicodeEscape,
     EndlessComment,
     MissingSingleQuote,
+    UnknownEscape,
     TODO,
 }
