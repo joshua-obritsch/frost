@@ -1,9 +1,14 @@
+use crate::error::*;
+
+/// Represents an invalid token.
+pub type TokenError = (TokenType, ErrorType);
+
 /// Represents a token scanned by the lexer.
 #[derive(Debug, PartialEq)]
 pub struct Token<'a> {
     pub start_pos: usize,
     pub text: &'a [u8],
-    pub type_: Result<TokenType, TokenType>,
+    pub type_: TokenType,
 }
 
 /// Represents the type of token scanned by the lexer.
