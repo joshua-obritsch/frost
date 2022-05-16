@@ -1,6 +1,7 @@
 use std::fmt;
 use std::str;
 
+/// Represents a lexical error.
 pub struct LexicalError<'a> {
     pub error_type: ErrorType,
     pub line_number: usize,
