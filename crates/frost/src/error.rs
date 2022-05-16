@@ -1,3 +1,4 @@
+use indoc::indoc;
 use std::fmt;
 use std::str;
 
@@ -30,18 +31,18 @@ impl<'a> fmt::Display for LexicalError<'a> {
             UnderlineType::Fixed(length, _) => length,
         };
 
-        writeln!(f, "-- {:-<77}", error.header)?;
-        writeln!(f, "{}\n", error.problem)?;
+        writeln!(f, "-- {:-<77}\n", format!("{} ", error.header))?;
+        writeln!(f, "{}", error.problem)?;
         writeln!(f, "{}| {}", self.line_number, line_text)?;
 
-        write!(
+        writeln!(
             f,
             "{}{}",
             (0..offset).map(|_| " ").collect::<String>(),
             (0..repeat).map(|_| "^").collect::<String>(),
         )?;
 
-        writeln!(f, "{}", error.suggestion)?;
+        write!(f, "{}", error.suggestion)?;
 
         Ok(())
     }
@@ -58,76 +59,86 @@ impl Error {
     fn from_type(error_type: &ErrorType) -> Error {
         match error_type {
             ErrorType::BadCodePoint => Error {
-                header: "BAD UNICODE ESCAPE ",
-                problem: r#"
-This is not a valid code point:"#,
-                suggestion: r#"
-The valid code points are between 0 and 10FFFF inclusive."#,
+                header: "BAD UNICODE ESCAPE",
+                problem: indoc! {r#"
+                    This is not a valid code point:
+                "#},
+                suggestion: indoc! {r#"
+                    The valid code points are between 0 and 10FFFF inclusive.
+                "#},
                 underline_type: UnderlineType::StrippedLeft,
             },
             ErrorType::BadUnicodeEscape => Error {
-                header: "BAD UNICODE ESCAPE ",
-                problem: r#"
-I ran into an invalid Unicode escape:"#,
-                suggestion: r#"
-Here are some examples of valid Unicode escapes:
+                header: "BAD UNICODE ESCAPE",
+                problem: indoc! {r#"
+                    I ran into an invalid Unicode escape:
+                "#},
+                suggestion: indoc! {r#"
+                    Here are some examples of valid Unicode escapes:
 
-    \u{0041}
-    \u{03BB}
-    \u{6728}
-    \u{1F60A}
+                        \u{0041}
+                        \u{03BB}
+                        \u{6728}
+                        \u{1F60A}
 
-Notice that the code point is always surrounded by curly braces. Maybe you are
-missing the opening or closing curly brace?"#,
+                    Notice that the code point is always surrounded by curly braces. Maybe you are
+                    missing the opening or closing curly brace?
+                "#},
                 underline_type: UnderlineType::Stripped,
             },
             ErrorType::EndlessComment => Error {
-                header: "ENDLESS COMMENT ",
-                problem: r#"
-I cannot find the end of this multiline comment:"#,
-                suggestion: r#"
-Add a -} somewhere after this to end the comment.
+                header: "ENDLESS COMMENT",
+                problem: indoc! {r#"
+                    I cannot find the end of this multiline comment:
+                "#},
+                suggestion: indoc! {r#"
+                    Add a -} somewhere after this to end the comment.
 
-Hint: Multiline comments can be nested in Frost, so {- {- -} -} is a comment
-that happens to contain another comment. Like parentheses and curly braces, the
-start and end markers must always be balanced. Maybe that is the problem?"#,
+                    Hint: Multiline comments can be nested in Frost, so {- {- -} -} is a comment
+                    that happens to contain another comment. Like parentheses and curly braces, the
+                    start and end markers must always be balanced. Maybe that is the problem?
+                "#},
                 underline_type: UnderlineType::Fixed(2, 0),
             },
             ErrorType::MissingSingleQuote => Error {
-                header: "MISSING SINGLE QUOTE ",
-                problem: r#"
-I thought I was parsing a character, but I got to the end of the line without
-seeing the closing single quote:"#,
-                suggestion: r#"
-Add a closing single quote here!"#,
+                header: "MISSING SINGLE QUOTE",
+                problem: indoc! {r#"
+                    I thought I was parsing a character, but I got to the end of the line without
+                    seeing the closing single quote:
+                "#},
+                suggestion: indoc! {r#"
+                    Add a closing single quote here!
+                "#},
                 underline_type: UnderlineType::Character,
             },
             ErrorType::UnknownEscape => Error {
-                header: "UNKNOWN ESCAPE ",
-                problem: r#"
-Backslashes always start escaped characters, but I do not recognize this one:"#,
-                suggestion: r#"
-Valid escape characters include:
+                header: "UNKNOWN ESCAPE",
+                problem: indoc! {r#"
+                    Backslashes always start escaped characters, but I do not recognize this one:
+                "#},
+                suggestion: indoc! {r#"
+                    Valid escape characters include:
 
-    \n
-    \r
-    \t
-    \"
-    \'
-    \\
-    \u{003D}
+                        \n
+                        \r
+                        \t
+                        \"
+                        \'
+                        \\
+                        \u{003D}
 
-Do you want one of those instead? Maybe you need \\ to escape a backslash?
+                    Do you want one of those instead? Maybe you need \\ to escape a backslash?
 
-Note: The last style lets you encode ANY character by its Unicode code point.
-That means \u{0009} and \t are the same. You can use that style for anything
-not covered by the other six escapes!"#,
+                    Note: The last style lets you encode ANY character by its Unicode code point.
+                    That means \u{0009} and \t are the same. You can use that style for anything
+                    not covered by the other six escapes!
+                "#},
                 underline_type: UnderlineType::Fixed(2, 1),
             },
             ErrorType::TODO => Error {
-                header: "TODO ",
-                problem: "TODO ",
-                suggestion: "TODO ",
+                header: "TODO",
+                problem: "TODO",
+                suggestion: "TODO",
                 underline_type: UnderlineType::Character,
             },
         }
