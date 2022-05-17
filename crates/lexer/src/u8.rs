@@ -495,8 +495,12 @@ impl U8 for u8 {
     }
 }
 
+/// Contains a list of functions that transform raw bytes into other data types.
 pub(crate) trait RefArrayU8 {
+    /// Transforms the byte string into a hexadecimal value.
     fn to_hex(&self) -> i64;
+
+    /// Transforms the byte string into a string slice.
     fn to_string(&self) -> &str;
 }
 
@@ -518,6 +522,7 @@ impl RefArrayU8 for &[u8] {
         result
     }
 
+    #[inline(always)]
     fn to_string(&self) -> &str {
         std::str::from_utf8(*self).unwrap()
     }

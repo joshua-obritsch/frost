@@ -21,14 +21,14 @@ impl<'a> fmt::Display for LexicalError<'a> {
             + match error.underline_type {
                 UnderlineType::Character => self.token_end,
                 UnderlineType::Stripped | UnderlineType::StrippedLeft => self.token_start + 1,
-                UnderlineType::Token => self.token_start,
+                //UnderlineType::Token => self.token_start,
                 UnderlineType::Fixed(_, offset) => self.token_start + offset,
             };
         let repeat = match error.underline_type {
             UnderlineType::Character => 1,
             UnderlineType::Stripped => self.token_end - self.token_start - 1,
             UnderlineType::StrippedLeft => self.token_end - self.token_start,
-            UnderlineType::Token => self.token_end - self.token_start,
+            //UnderlineType::Token => self.token_end - self.token_start,
             UnderlineType::Fixed(length, _) => length,
         };
 
@@ -169,7 +169,7 @@ enum UnderlineType {
     Character,
     Stripped,
     StrippedLeft,
-    Token,
+    //Token,
     Fixed(usize, usize),
 }
 
