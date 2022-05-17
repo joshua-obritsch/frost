@@ -497,6 +497,7 @@ impl U8 for u8 {
 
 pub(crate) trait RefArrayU8 {
     fn to_hex(&self) -> i64;
+    fn to_string(&self) -> &str;
 }
 
 impl RefArrayU8 for &[u8] {
@@ -515,5 +516,9 @@ impl RefArrayU8 for &[u8] {
         }
 
         result
+    }
+
+    fn to_string(&self) -> &str {
+        std::str::from_utf8(*self).unwrap()
     }
 }

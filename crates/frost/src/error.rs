@@ -1,10 +1,11 @@
+use crate::u8::*;
 use indoc::indoc;
 use std::fmt;
 use std::str;
 
 /// Represents a lexical error.
 pub struct LexicalError<'a> {
-    pub error_type: ErrorType,
+    pub error_type: ErrorType<'a>,
     pub line_number: usize,
     pub line_text: &'a [u8],
     pub token_start: usize,
@@ -14,7 +15,7 @@ pub struct LexicalError<'a> {
 impl<'a> fmt::Display for LexicalError<'a> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let error = Error::from_type(&self.error_type);
-        let line_text = str::from_utf8(self.line_text).unwrap().to_string();
+        let line_text = self.line_text.to_string();
         let indent = self.line_number.to_string().len() + 2;
         let offset = indent
             + match error.underline_type {
@@ -42,7 +43,16 @@ impl<'a> fmt::Display for LexicalError<'a> {
             (0..repeat).map(|_| "^").collect::<String>(),
         )?;
 
-        write!(f, "{}", error.suggestion)?;
+        match self.error_type {
+            ErrorType::WeirdNumber(token) => {
+                write!(
+                    f,
+                    "{}",
+                    str::replace(error.suggestion, "{}", token.to_string()),
+                )?;
+            }
+            _ => write!(f, "{}", error.suggestion)?,
+        }
 
         Ok(())
     }
@@ -135,6 +145,16 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Fixed(2, 1),
             },
+            ErrorType::WeirdNumber(_) => Error {
+                header: "WEIRD NUMBER",
+                problem: indoc! {r#"
+                    Numbers cannot end with a dot like this:
+                "#},
+                suggestion: indoc! {r#"
+                    Switching to {} or {}.0 will work though!
+                "#},
+                underline_type: UnderlineType::Character,
+            },
             ErrorType::TODO => Error {
                 header: "TODO",
                 problem: "TODO",
@@ -153,11 +173,12 @@ enum UnderlineType {
     Fixed(usize, usize),
 }
 
-pub enum ErrorType {
+pub enum ErrorType<'a> {
     BadCodePoint,
     BadUnicodeEscape,
     EndlessComment,
     MissingSingleQuote,
     UnknownEscape,
+    WeirdNumber(&'a [u8]),
     TODO,
 }

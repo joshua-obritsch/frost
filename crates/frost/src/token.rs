@@ -1,13 +1,13 @@
 use crate::error::*;
 
 /// Represents an invalid token.
-pub type TokenError = (TokenType, ErrorType);
+pub type TokenError<'a> = (TokenType, ErrorType<'a>);
 
 /// Represents a token scanned by the lexer.
 #[derive(Debug, PartialEq)]
 pub struct Token<'a> {
-    pub start_pos: usize,
     pub text: &'a [u8],
+    pub text_start: usize,
     pub type_: TokenType,
 }
 

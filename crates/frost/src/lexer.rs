@@ -7,6 +7,7 @@ pub struct Lexer<'a> {
     pub cursor: usize,
     pub line_number: usize,
     pub text: &'a [u8],
+    pub text_start: usize,
     pub tokens: Vec<Token<'a>>,
 }
 
@@ -17,12 +18,13 @@ impl<'a> Lexer<'a> {
             cursor: 0,
             line_number: 1,
             text: text.as_bytes(),
+            text_start: 0,
             tokens: Vec::new(),
         }
     }
 
     /// Scans the entire byte stream.
-    pub fn scan(&mut self) -> Result<(), LexicalError> {
+    pub fn scan(&mut self) -> Result<(), LexicalError<'a>> {
         loop {
             // Breaks if stream is exhausted.
             if self.end_of_stream() {
@@ -30,25 +32,25 @@ impl<'a> Lexer<'a> {
             }
 
             // Stores current cursor position in stream marking start of token.
-            let start_pos = self.cursor;
+            self.text_start = self.cursor;
 
             // Handles next token type in stream.
             match self.next_token_type() {
                 Ok(token_type) => {
                     // Stores current cursor position in stream marking end of token.
-                    let end_pos = self.cursor;
+                    let text_end = self.cursor;
 
                     // Stores reference to token text.
-                    let text = &self.text[start_pos..end_pos];
+                    let text = &self.text[self.text_start..text_end];
 
                     // Adds token to vector.
                     self.tokens.push(Token {
-                        start_pos,
                         text,
+                        text_start: self.text_start,
                         type_: token_type,
                     });
                 }
-                Err(error_type) => return Err(self.take_error(error_type, start_pos)),
+                Err(error_type) => return Err(self.take_error(error_type, self.text_start)),
             }
         }
 
@@ -56,7 +58,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Retrieves the next token type in the stream.
-    fn next_token_type(&mut self) -> Result<TokenType, ErrorType> {
+    fn next_token_type(&mut self) -> Result<TokenType, ErrorType<'a>> {
         match self.text[self.cursor] {
             32 | 9..=13 => self.take_whitespace(),
             65..=90 => self.take_uppercase_identifier(),
@@ -82,7 +84,7 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn take_error(&mut self, error_type: ErrorType, start_pos: usize) -> LexicalError {
+    fn take_error(&mut self, error_type: ErrorType<'a>, start_pos: usize) -> LexicalError<'a> {
         let mut line_start_pos = self.cursor;
 
         if line_start_pos > 0 {
@@ -131,7 +133,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a binary literal.
-    fn take_binary_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_binary_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes 'B' or 'b'.
         self.take_byte();
 
@@ -164,7 +166,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a block comment.
-    fn take_block_comment(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_block_comment(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '{'
         self.take_byte();
 
@@ -234,7 +236,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a character literal.
-    fn take_character_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_character_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '\''.
         self.take_byte();
 
@@ -303,7 +305,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the colon operator or a custom operator beginning with the
     /// colon symbol.
-    fn take_colon_operator(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_colon_operator(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes ':'.
         self.take_byte();
 
@@ -319,7 +321,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes the dot operator or the double dot operator.
-    fn take_dot_operator(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_dot_operator(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '.'.
         self.take_byte();
 
@@ -341,7 +343,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the equals operator or a custom operator beginning with the
     /// equals symbol.
-    fn take_equals_operator(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_equals_operator(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '='.
         self.take_byte();
 
@@ -357,7 +359,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a floating-point literal exponent.
-    fn take_float_exponent(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_float_exponent(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes 'E' or 'e'.
         self.take_byte();
 
@@ -389,13 +391,18 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a floating-point literal.
-    fn take_float_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_float_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '.'.
         self.take_byte();
 
         // Errors if stream is exhausted or byte is non-digit.
         if self.end_of_stream() || !self.this_byte().is_digit() {
-            return Err(ErrorType::TODO);
+            // Releases '.'.
+            self.free_byte();
+
+            return Err(ErrorType::WeirdNumber(
+                &self.text[self.text_start..self.cursor],
+            ));
         }
 
         // Consumes subsequent digits.
@@ -420,7 +427,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a hexadecimal literal.
-    fn take_hexadecimal_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_hexadecimal_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes 'X' or 'x'.
         self.take_byte();
 
@@ -453,7 +460,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes an integer literal exponent.
-    fn take_integer_exponent(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_integer_exponent(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes 'E' or 'e'.
         self.take_byte();
 
@@ -485,7 +492,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a line comment.
-    fn take_line_comment(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_line_comment(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes subsequent bytes until and including '\n'.
         self.take_until(U8::is_line_feed);
 
@@ -493,7 +500,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a lowercase identifier or keyword.
-    fn take_lowercase_identifier(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_lowercase_identifier(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Stores current cursor position in stream.
         let start_pos = self.cursor;
 
@@ -529,7 +536,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the minus operator, the arrow operator, a custom operator
     /// beginning with the minus symbol or a single-line comment.
-    fn take_minus_operator(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_minus_operator(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '-'.
         self.take_byte();
 
@@ -558,7 +565,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a multiline string literal.
-    fn take_multiline_string_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_multiline_string_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         loop {
             // Consumes '"'.
             self.take_byte();
@@ -600,7 +607,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a number literal.
-    fn take_number_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_number_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Handles case where byte is '0'.
         if self.this_byte().is_0() {
             // Consumes '0'.
@@ -657,7 +664,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes an octal literal.
-    fn take_octal_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_octal_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes 'O' or 'o'.
         self.take_byte();
 
@@ -690,7 +697,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a custom operator.
-    fn take_operator(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_operator(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes subsequent customizable symbols.
         self.take_while(U8::is_customizable_symbol);
 
@@ -698,7 +705,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a single-line string literal.
-    fn take_single_line_string_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_single_line_string_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         loop {
             // Consumes byte.
             self.take_byte();
@@ -727,7 +734,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a string literal.
-    fn take_string_literal(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_string_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '"'.
         self.take_byte();
 
@@ -758,7 +765,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a unicode character.
-    fn take_unicode_character(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_unicode_character(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Stores length of unicode character from leader byte.
         let length = self.this_byte().unicode_length();
 
@@ -785,7 +792,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a unicode escape sequence.
-    fn take_unicode_escape_sequence(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_unicode_escape_sequence(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes 'U' or 'u'.
         self.take_byte();
 
@@ -848,7 +855,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes an uppercase identifier.
-    fn take_uppercase_identifier(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_uppercase_identifier(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes subsequent identifier bytes.
         self.take_while(U8::is_identifier);
 
@@ -856,7 +863,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes whitespace.
-    fn take_whitespace(&mut self) -> Result<TokenType, ErrorType> {
+    fn take_whitespace(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Increments line number if byte is '\n'.
         if self.this_byte().is_line_feed() {
             self.line_number += 1;
