@@ -1,7 +1,15 @@
-use crate::error::*;
-
-/// Represents an invalid token.
-pub type TokenError<'a> = (TokenType, ErrorType<'a>);
+// all symbols
+// !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
+// binop
+// +-/*=.<>:&|^?%!
+// unused
+// #$;@`~
+// special
+// "',\_
+// parens
+// ()[]{}
+// reserved
+// . | -> = : ..
 
 /// Represents a token scanned by the lexer.
 #[derive(Debug, PartialEq)]
@@ -14,370 +22,366 @@ pub struct Token<'a> {
 /// Represents the type of token scanned by the lexer.
 #[derive(Debug, PartialEq)]
 pub enum TokenType {
-    /// # If
-    ///
-    /// Represents the _"if"_ keyword.
-    ///
-    /// Used in **if**-expressions.
-    If,
+    /** Reserved Keywords *********************************************************/
 
-    /// # Then
+    /// # Type Keyword _"type"_
     ///
-    /// Represents the _"then"_ keyword.
-    ///
-    /// Used in **if**-expressions.
-    Then,
+    /// Used to define custom types and type aliases.
+    TypeKeyword,
 
-    /// # Else
+    /// # Alias Keyword _"alias"_
     ///
-    /// Represents the _"else"_ keyword.
-    ///
-    /// Used in **if**-expressions.
-    Else,
+    /// Used to define type aliases.
+    AliasKeyword,
 
-    /// # Case
+    /// # If Keyword _"if"_
     ///
-    /// Represents the _"case"_ keyword.
-    ///
-    /// Used in **case**-expressions.
-    Case,
+    /// Used in if-expressions.
+    IfKeyword,
 
-    /// # Of
+    /// # Then Keyword _"then"_
     ///
-    /// Represents the _"of"_ keyword.
-    ///
-    /// Used in **case**-expressions.
-    Of,
+    /// Used in if-expressions.
+    ThenKeyword,
 
-    /// # Let
+    /// # Else Keyword _"else"_
     ///
-    /// Represents the _"let"_ keyword.
-    ///
-    /// Used in **let**-expressions.
-    Let,
+    /// Used in if-expressions.
+    ElseKeyword,
 
-    /// # In
+    /// # Case Keyword _"case"_
     ///
-    /// Represents the _"in"_ keyword.
-    ///
-    /// Used in **let**-expressions.
-    In,
+    /// Used in case-expressions.
+    CaseKeyword,
 
-    /// # Infix
+    /// # Of Keyword _"of"_
     ///
-    /// Represents the _"infix"_ keyword.
-    ///
-    /// Used in **infix**-expressions.
-    Infix,
+    /// Used in case-expressions.
+    OfKeyword,
 
-    /// # Left
+    /// # Let Keyword _"let"_
     ///
-    /// Represents the _"left"_ keyword.
-    ///
-    /// Used in **infix**-expressions.
-    Left,
+    /// Used in let-expressions.
+    LetKeyword,
 
-    /// # Right
+    /// # In Keyword _"in"_
     ///
-    /// Represents the _"right"_ keyword.
-    ///
-    /// Used in **infix**-expressions.
-    Right,
+    /// Used in let-expressions.
+    InKeyword,
 
-    /// # Non
+    /// # Infix Keyword _"infix"_
     ///
-    /// Represents the _"non"_ keyword.
-    ///
-    /// Used in **infix**-expressions.
-    Non,
+    /// Used to define infix operators.
+    InfixKeyword,
 
-    /// # Module
+    /// # Left Keyword _"left"_
     ///
-    /// Represents the _"module"_ keyword.
-    ///
-    /// Used in **module**-expressions.
-    Module,
+    /// Used to define an infix operator as left-associative.
+    LeftKeyword,
 
-    /// # Import
+    /// # Right Keyword _"right"_
     ///
-    /// Represents the _"import"_ keyword.
-    ///
-    /// Used in **import**-expressions.
-    Import,
+    /// Used to define an infix operator as right-associative.
+    RightKeyword,
 
-    /// # Exposing
+    /// # Non Keyword _"non"_
     ///
-    /// Represents the _"exposing"_ keyword.
-    ///
-    /// Used in **import**-expressions.
-    Exposing,
+    /// Used to define an infix operator as non-associative.
+    NonKeyword,
 
-    /// # As
+    /// # Module Keyword _"module"_
     ///
-    /// Represents the _"as"_ keyword.
-    ///
-    /// Used in **import**-expressions.
-    As,
+    /// Used to define a module.
+    ModuleKeyword,
 
-    /// # Where
+    /// # Import Keyword _"import"_
     ///
-    /// Represents the _"where"_ keyword.
-    ///
-    /// Used in **where**-expressions.
-    Where,
+    /// Used to import a module.
+    ImportKeyword,
 
-    /// # Type
+    /// # Exposing Keyword _"exposing"_
     ///
-    /// Represents the _"type"_ keyword.
-    ///
-    /// Used in **type** declarations.
-    Type,
+    /// Used to expose functions and data types from a module.
+    ExposingKeyword,
 
-    /// # Alias
+    /// # As Keyword _"as"_
     ///
-    /// Represents the _"alias"_ keyword.
-    ///
-    /// Used in **type alias** declarations.
-    Alias,
+    /// Used to qualify an import with an alias.
+    AsKeyword,
 
-    /// # Backtick
+    /// # Where Keyword _"where"_
     ///
-    /// Represents the backtick _'`'_.
-    ///
-    /// Used as a delimiter to infix a function call.
-    ///
-    /// **Cannot** be used in a custom operator.
-    Backtick,
+    /// Used in where-expressions.
+    WhereKeyword,
 
-    /// # Colon
+    /** Reserved Symbols **********************************************************/
+
+    /// # Backslash _'\\\\'_
     ///
-    /// Represents the colon _':'_.
+    /// Used to signify a lambda function.
     ///
-    /// Used to explicitly define the type of an expression.
+    /// **Cannot** be used _in_ or _as_ a custom operator.
+    Backslash,
+
+    /// # Colon _':'_
     ///
-    /// **Can** be used in a custom operator.
+    /// Used to signify a type annotation.
+    ///
+    /// **Can** be used _in_ but not _as_ a custom operator.
     Colon,
 
-    /// # Comma
-    ///
-    /// Represents the comma _','_.
+    /// # Comma _','_
     ///
     /// Used to separate arguments in a list.
     ///
-    /// **Cannot** be used in a custom operator.
+    /// **Cannot** be used _in_ or _as_ a custom operator.
     Comma,
 
-    /// # Dot | Period
+    /// # Equals Sign _'='_
     ///
-    /// Represents the period '.'.
+    /// Used to signify assignment.
+    ///
+    /// **Can** be used _in_ but not _as_ a custom operator.
+    EqualsSign,
+
+    /// # Left Brace _'{'_
+    ///
+    /// Used as the opening delimiter for record literals.
+    ///
+    /// **Cannot** be used _in_ or _as_ a custom operator.
+    LeftBrace,
+
+    /// # Left Bracket _'['_
+    ///
+    /// Used as the opening delimiter for list literals.
+    ///
+    /// **Cannot** be used _in_ or _as_ a custom operator.
+    LeftBracket,
+
+    /// # Left Parenthesis _'('_
+    ///
+    /// Used as the opening delimiter to override the order of operations.
+    ///
+    /// **Cannot** be used _in_ or _as_ a custom operator.
+    LeftParen,
+
+    /// # Period _'.'_
     ///
     /// Used to access fields in a record.
     ///
-    /// **Cannot** be used in a custom operator.
-    Dot,
+    /// **Can** be used _in_ but not _as_ a custom operator.
+    Period,
 
-    /// # Left Brace | Opening Brace
+    /// # Right Brace _'}'_
     ///
-    /// Represents the opening brace '{'.
+    /// Used as the closing delimiter for record literals.
     ///
-    /// Used as a delimiter for record literals.
-    ///
-    /// **Cannot** be used in a custom operator.
-    LeftBrace,
-
-    /// # Left Bracket | Opening Bracket
-    ///
-    /// Represents the opening bracket '['.
-    ///
-    /// Used as a delimiter for list literals.
-    ///
-    /// **Cannot** be used in a custom operator.
-    LeftBracket,
-
-    /// # Left Parenthesis | Opening Parenthesis
-    ///
-    /// Represents the opening parenthesis '('.
-    ///
-    /// Used to override or disambiguate the order of operations.
-    ///
-    /// **Cannot** be used in a custom operator.
-    LeftParen,
-
-    /// # Right Brace | Closing Brace
-    ///
-    /// Represents the closing brace '}'.
-    ///
-    /// Used as a delimiter for record literals.
-    ///
-    /// **Cannot** be used in a custom operator.
+    /// **Cannot** be used _in_ or _as_ a custom operator.
     RightBrace,
 
-    /// # Right Bracket | Closing Bracket
+    /// # Right Bracket _']'_
     ///
-    /// Represents the closing bracket ']'.
+    /// Used as the closing delimiter for list literals.
     ///
-    /// Used as a delimiter for list literals.
-    ///
-    /// **Cannot** be used in a custom operator.
+    /// **Cannot** be used _in_ or _as_ a custom operator.
     RightBracket,
 
-    /// # Right Parenthesis | Closing Parenthesis
+    /// # Right Parenthesis _')'_
     ///
-    /// Represents the closing parenthesis ')'.
+    /// Used as the closing delimiter to override the order of operations.
     ///
-    /// Used to override or disambiguate the order of operations.
-    ///
-    /// **Cannot** be used in a custom operator.
+    /// **Cannot** be used _in_ or _as_ a custom operator.
     RightParen,
 
-    /// # Semicolon
+    /// # Underscore _'\_'_
     ///
-    /// Represents the semicolon ';'.
+    /// Used to signify that a variable should be ignored.
     ///
-    /// Used to separate two expressions within a monad.
-    ///
-    /// **Cannot** be used in a custom operator.
-    Semicolon,
+    /// **Cannot** be used _in_ or _as_ a custom operator.
+    Underscore,
 
-    /// # Equals | Equality Sign
+    /// # Vertical Bar _'|'_
     ///
-    /// Represents the equality sign '='.
+    /// Used to signify a record update.
     ///
-    /// Used for assignment.
-    ///
-    /// **Can** be used in a custom operator.
-    Equals,
+    /// **Can** be used _in_ but not _as_ a custom operator.
+    VerticalBar,
 
-    /// # Arrow
-    ///
-    /// Represents the arrow "->".
-    ///
-    /// Used to separate function arguments.
-    Arrow,
+    /** Reserved Operators ********************************************************/
 
-    /// # Double Dot
+    /// # Ellipsis _".."_
     ///
-    /// Represents the double dot "..".
-    ///
-    /// Used to expose everything within a module.
-    DoubleDot,
+    /// Used to expose everything from a module.
+    Ellipsis,
 
-    /// # Character Literal
+    /// # Function Arrow _"->"_
     ///
-    /// Represents a character literal.
-    ///
-    /// Example:
-    /// 'f'
-    CharLit,
+    /// Used to separate function arguments in type annotations.
+    /// Used in lambda functions to separate the arguments from the body.
+    /// Used to signify a branch in a case-expression.
+    FunctionArrow,
 
-    /// # Integer Literal
-    ///
-    /// Represents an integer literal.
-    ///
-    /// Example:
-    /// 1234
-    IntLit,
+    /** Literals ******************************************************************/
 
-    /// # Floating-Point Literal
+    /// # Character Literal _"Char"_
     ///
-    /// Represents a floating-point literal.
+    /// A `Char` is a single unicode character. Valid syntax includes:
     ///
-    /// Example:
-    /// 3.14
-    FloatLit,
+    /// - 'a'
+    /// - '0'
+    /// - 'Z'
+    /// - '?'
+    /// - '"'
+    /// - 'Σ'
+    /// - '🙈'
+    /// - '\t'
+    /// - '\"'
+    /// - '\''
+    /// - '\u{1F648}'
+    CharacterLiteral,
 
-    /// # Binary Literal
+    /// # Integer Literal _"Int"_
     ///
-    /// Represents a binary literal.
+    /// An `Int` is a whole number. Valid syntax includes:
     ///
-    /// Example:
-    /// 0b10101010
-    BinLit,
+    /// - 0
+    /// - 42
+    /// - 6174
+    /// - 186_282
+    /// - 10e100
+    /// - 235E+12
+    IntegerLiteral,
 
-    /// # Octal Literal
+    /// # Floating-Point Literal _"Float"_
     ///
-    /// Represents an octal literal.
+    /// A `Float` is a floating-point number. Valid syntax includes:
     ///
-    /// Example:
-    /// 0o537
-    OctLit,
+    /// - 0
+    /// - 42
+    /// - 3.1415
+    /// - 2.7182
+    /// - 6.022e23
+    /// - 6.022_151E+23
+    /// - 1.602e-19
+    /// - 6.626_068E-34
+    FloatingPointLiteral,
 
-    /// # Hexadecimal Literal
+    /// # Binary Literal _"Int"_
     ///
-    /// Represents a hexadecimal literal.
+    /// A binary literal is an `Int`. Valid syntax includes:
     ///
-    /// Example:
-    /// 0xFF
-    HexLit,
+    /// - 0b01000110
+    /// - 0B01110010
+    /// - 0b0110_1111
+    /// - 0B_01110011
+    /// - 0b_0111_0100
+    BinaryLiteral,
 
-    /// # String Literal | Single-Line String Literal
+    /// # Octal Literal _"Int"_
     ///
-    /// Represents a single-line string literal.
+    /// An octal literal is an `Int`. Valid syntax includes:
     ///
-    /// Example:
-    /// "Hello, World!"
-    StrLit,
+    /// - 0o530
+    /// - 0O644
+    /// - 0o_755
+    OctalLiteral,
 
-    /// # Text Literal | Multiline String Literal
+    /// # Hexadecimal Literal _"Int"_
     ///
-    /// Represents a multiline string literal.
+    /// A hexadecimal literal is an `Int`. Valid syntax includes:
     ///
-    /// Example:
-    /// """This is a multiline string which can span multiple lines and can
-    /// have unescaped quotes and newlines.
-    /// """
-    TextLit,
+    /// - 0xFF
+    /// - 0X1234
+    /// - 0x_57_3A
+    HexadecimalLiteral,
 
-    /// # Line Comment | Single-Line Comment
+    /// # Singleline String Literal _"String"_
     ///
-    /// Represents a comment that spans a single line.
+    /// A singleline string literal is a `String`. Valid syntax includes:
     ///
-    /// Example:
-    /// -- This is a line comment.
-    LineComment,
+    /// - "Hello!"
+    /// - "How are you?"
+    /// - "🙈🙉🙊"
+    /// - "this\n\t\\"that\\""
+    /// - "\u{1F648}\u{1F649}\u{1F64A}"
+    SinglelineStringLiteral,
 
-    /// # Block Comment | Multiline Comment
+    /// # Multiline String Literal _"String"_
     ///
-    /// Represents a comment that spans multiple lines.
+    /// A multiline string literal is a `String`. Valid syntax includes:
     ///
-    /// Example:
-    /// {- This is a block comment
-    ///    {- which can be nested -}
-    ///    {- multiple times. -}
-    /// -}
-    BlockComment,
+    /// - """Triple double quotes let you
+    ///   create "multiline strings" which
+    ///   can have unescaped quotes and newlines.
+    ///   """
+    MultilineStringLiteral,
+
+    /** Comments ******************************************************************/
+
+    /// # Singleline Comment
+    ///
+    /// A singleline comment spans a single line. Valid syntax includes:
+    ///
+    /// - -- This is a line comment.
+    SinglelineComment,
+
+    /// # Multiline Comment
+    ///
+    /// A multiline comment spans multiple lines. Valid syntax includes:
+    ///
+    /// - {- This is a block comment
+    ///      {- which can be nested -}
+    ///      {- multiple times. -}
+    ///   -}
+    MultilineComment,
+
+    /** Identifiers ***************************************************************/
 
     /// # Lowercase Identifier
     ///
-    /// Represents a lowercase identifier.
+    /// A lowercase identifier is used to name functions. Valid syntax includes:
     ///
-    /// Example:
-    /// firstName
-    LowerIdent,
+    /// - a
+    /// - hello
+    /// - myName
+    /// - identifier
+    /// - hi123
+    LowercaseIdentifier,
 
     /// # Uppercase Identifier
     ///
-    /// Represents an uppercase identifier.
+    /// An uppercase identifier is used to name modules, data types, custom types
+    /// and type aliases. Valid syntax includes:
     ///
-    /// Example:
-    /// Int
-    UpperIdent,
+    /// - A
+    /// - Hello
+    /// - MyName
+    /// - Identifier
+    /// - Hi123
+    UppercaseIdentifier,
+
+    /** Miscellaneous *************************************************************/
 
     /// # Custom Operator
     ///
-    /// Represents a custom operator.
+    /// A custom operator is used in binary expressions. Valid syntax includes:
     ///
-    /// Example:
-    /// ++
-    Operator,
+    /// - \+
+    /// - \-
+    /// - ++
+    /// - |>
+    /// - <|
+    CustomOperator,
 
     /// # Whitespace
     ///
-    /// Represents a sequence of whitespace bytes.
-    Whitespace,
-
-    /// # Error
+    /// Whitespace is invisible and includes the following characters:
     ///
-    /// Represents an invalid or unexpected byte.
-    Error,
+    /// - '\t' | 9
+    /// - '\n' | 10
+    /// - '\v' | 11
+    /// - '\f' | 12
+    /// - '\r' | 13
+    /// - ' '  | 32
+    Whitespace,
 }
