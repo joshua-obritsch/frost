@@ -62,7 +62,7 @@ impl<'a> Lexer<'a> {
         match self.text[self.cursor] {
             32 | 9..=13 => self.take_whitespace(),
             65..=90 => self.take_uppercase_identifier(),
-            97..=122 | 95 => self.take_lowercase_identifier(),
+            97..=122 => self.take_lowercase_identifier(),
             48..=57 => self.take_number_literal(),
             34 => self.take_string_literal(),
             39 => self.take_character_literal(),
@@ -70,16 +70,18 @@ impl<'a> Lexer<'a> {
             45 => self.take_minus_operator(),
             58 => self.take_colon_operator(),
             46 => self.take_dot_operator(),
-            123 => self.take_block_comment(),
-            40 => Ok(TokenType::LeftParen),
-            41 => Ok(TokenType::RightParen),
-            91 => Ok(TokenType::LeftBracket),
-            93 => Ok(TokenType::RightBracket),
+            123 => self.take_multiline_comment(),
+            124 => self.take_vertical_bar(),
+            40 => Ok(TokenType::LeftParenthesis),
+            41 => Ok(TokenType::RightParenthesis),
             44 => Ok(TokenType::Comma),
+            91 => Ok(TokenType::LeftBracket),
+            92 => Ok(TokenType::Backslash),
+            93 => Ok(TokenType::RightBracket),
+            95 => Ok(TokenType::Underscore),
             125 => Ok(TokenType::RightBrace),
-            59 => Ok(TokenType::Semicolon),
-            96 => Ok(TokenType::Backtick),
-            33..=126 => self.take_operator(),
+            96 => Err(ErrorType::UnexpectedCharacter),
+            32..=126 => self.take_operator(),
             _ => Err(ErrorType::TODO),
         }
     }
@@ -132,7 +134,7 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Consumes a binary literal.
+    /// Consumes the trailing bytes of a binary literal.
     fn take_binary_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes 'B' or 'b'.
         self.take_byte();
@@ -151,8 +153,8 @@ impl<'a> Lexer<'a> {
                 break;
             }
 
-            // Errors if byte is invalid binary.
-            if self.this_byte().is_identifier() && !self.this_byte().is_binary() {
+            // Errors if byte is invalid binary digit.
+            if self.this_byte().is_identifier_tail() && !self.this_byte().is_binary() {
                 return Err(ErrorType::TODO);
             }
 
@@ -162,11 +164,11 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        Ok(TokenType::BinLit)
+        Ok(TokenType::BinaryLiteral)
     }
 
-    /// Consumes a block comment.
-    fn take_block_comment(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    /// Consumes a multiline comment.
+    fn take_multiline_comment(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '{'
         self.take_byte();
 
@@ -232,7 +234,7 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        Ok(TokenType::BlockComment)
+        Ok(TokenType::MultilineComment)
     }
 
     /// Consumes a character literal.
@@ -273,7 +275,7 @@ impl<'a> Lexer<'a> {
                 return Err(ErrorType::MissingSingleQuote);
             }
 
-            return Ok(TokenType::CharLit);
+            return Ok(TokenType::CharacterLiteral);
         }
 
         // Consumes unicode character if byte is UTF-8 leader byte.
@@ -300,7 +302,7 @@ impl<'a> Lexer<'a> {
         // Consumes '\''.
         self.take_byte();
 
-        Ok(TokenType::CharLit)
+        Ok(TokenType::CharacterLiteral)
     }
 
     /// Consumes the colon operator or a custom operator beginning with the
@@ -309,15 +311,15 @@ impl<'a> Lexer<'a> {
         // Consumes ':'.
         self.take_byte();
 
-        // Ejects if stream is exhausted or byte is non-customizable symbol.
-        if self.end_of_stream() || !self.this_byte().is_customizable_symbol() {
+        // Ejects if stream is exhausted or byte is non-operative symbol.
+        if self.end_of_stream() || !self.this_byte().is_operative() {
             return Ok(TokenType::Colon);
         }
 
-        // Consumes subsequent customizable symbols.
-        self.take_while(U8::is_customizable_symbol);
+        // Consumes subsequent operative symbols.
+        self.take_while(U8::is_operative);
 
-        Ok(TokenType::Operator)
+        Ok(TokenType::CustomOperator)
     }
 
     /// Consumes the dot operator or the double dot operator.
@@ -327,7 +329,7 @@ impl<'a> Lexer<'a> {
 
         // Ejects if stream is exhausted.
         if self.end_of_stream() {
-            return Ok(TokenType::Dot);
+            return Ok(TokenType::Period);
         }
 
         // Ejects if byte is '.'.
@@ -335,10 +337,10 @@ impl<'a> Lexer<'a> {
             // Consumes '.'.
             self.take_byte();
 
-            return Ok(TokenType::DoubleDot);
+            return Ok(TokenType::Ellipsis);
         }
 
-        Ok(TokenType::Dot)
+        Ok(TokenType::Period)
     }
 
     /// Consumes the equals operator or a custom operator beginning with the
@@ -347,15 +349,15 @@ impl<'a> Lexer<'a> {
         // Consumes '='.
         self.take_byte();
 
-        // Ejects if stream is exhausted or byte is non-customizable symbol.
-        if self.end_of_stream() || !self.this_byte().is_customizable_symbol() {
-            return Ok(TokenType::Equals);
+        // Ejects if stream is exhausted or byte is non-operative symbol.
+        if self.end_of_stream() || !self.this_byte().is_operative() {
+            return Ok(TokenType::EqualsSign);
         }
 
-        // Consumes subsequent customizable symbols.
-        self.take_while(U8::is_customizable_symbol);
+        // Consumes subsequent operative symbols.
+        self.take_while(U8::is_operative);
 
-        Ok(TokenType::Operator)
+        Ok(TokenType::CustomOperator)
     }
 
     /// Consumes a floating-point literal exponent.
@@ -387,7 +389,7 @@ impl<'a> Lexer<'a> {
         // Consumes subsequent digits.
         self.take_while(U8::is_digit);
 
-        Ok(TokenType::FloatLit)
+        Ok(TokenType::FloatingPointLiteral)
     }
 
     /// Consumes a floating-point literal.
@@ -410,7 +412,7 @@ impl<'a> Lexer<'a> {
 
         // Ejects if stream is exhausted.
         if self.end_of_stream() {
-            return Ok(TokenType::FloatLit);
+            return Ok(TokenType::FloatingPointLiteral);
         }
 
         // Consumes floating-point literal exponent if byte is 'E' or 'e'.
@@ -423,7 +425,7 @@ impl<'a> Lexer<'a> {
             return Err(ErrorType::TODO);
         }
 
-        Ok(TokenType::FloatLit)
+        Ok(TokenType::FloatingPointLiteral)
     }
 
     /// Consumes a hexadecimal literal.
@@ -446,7 +448,7 @@ impl<'a> Lexer<'a> {
             }
 
             // Errors if byte is invalid hexadecimal.
-            if self.this_byte().is_identifier() && !self.this_byte().is_hexadecimal() {
+            if self.this_byte().is_identifier_tail() && !self.this_byte().is_hexadecimal() {
                 return Err(ErrorType::TODO);
             }
 
@@ -456,7 +458,7 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        Ok(TokenType::HexLit)
+        Ok(TokenType::HexadecimalLiteral)
     }
 
     /// Consumes an integer literal exponent.
@@ -488,7 +490,7 @@ impl<'a> Lexer<'a> {
         // Consumes subsequent digits.
         self.take_while(U8::is_digit);
 
-        Ok(TokenType::IntLit)
+        Ok(TokenType::IntegerLiteral)
     }
 
     /// Consumes a line comment.
@@ -496,7 +498,7 @@ impl<'a> Lexer<'a> {
         // Consumes subsequent bytes until and including '\n'.
         self.take_until(U8::is_line_feed);
 
-        Ok(TokenType::LineComment)
+        Ok(TokenType::SinglelineComment)
     }
 
     /// Consumes a lowercase identifier or keyword.
@@ -505,32 +507,32 @@ impl<'a> Lexer<'a> {
         let start_pos = self.cursor;
 
         // Consumes subsequent identifier bytes.
-        self.take_while(U8::is_identifier);
+        self.take_while(U8::is_identifier_tail);
 
         // Stores reference to obtained identifier.
         let identifier = &self.text[start_pos..self.cursor];
 
         // Captures keywords if present or defaults to identifier.
         Ok(match identifier {
-            b"if" => TokenType::If,
-            b"then" => TokenType::Then,
-            b"else" => TokenType::Else,
-            b"case" => TokenType::Case,
-            b"of" => TokenType::Of,
-            b"let" => TokenType::Let,
-            b"in" => TokenType::In,
-            b"infix" => TokenType::Infix,
-            b"left" => TokenType::Left,
-            b"right" => TokenType::Right,
-            b"non" => TokenType::Non,
-            b"module" => TokenType::Module,
-            b"import" => TokenType::Import,
-            b"exposing" => TokenType::Exposing,
-            b"as" => TokenType::As,
-            b"where" => TokenType::Where,
-            b"type" => TokenType::Type,
-            b"alias" => TokenType::Alias,
-            _ => TokenType::LowerIdent,
+            b"if" => TokenType::IfKeyword,
+            b"then" => TokenType::ThenKeyword,
+            b"else" => TokenType::ElseKeyword,
+            b"case" => TokenType::CaseKeyword,
+            b"of" => TokenType::OfKeyword,
+            b"let" => TokenType::LetKeyword,
+            b"in" => TokenType::InKeyword,
+            b"infix" => TokenType::InfixKeyword,
+            b"left" => TokenType::LeftKeyword,
+            b"right" => TokenType::RightKeyword,
+            b"non" => TokenType::NonKeyword,
+            b"module" => TokenType::ModuleKeyword,
+            b"import" => TokenType::ImportKeyword,
+            b"exposing" => TokenType::ExposingKeyword,
+            b"as" => TokenType::AsKeyword,
+            b"where" => TokenType::WhereKeyword,
+            b"type" => TokenType::TypeKeyword,
+            b"alias" => TokenType::AliasKeyword,
+            _ => TokenType::LowercaseIdentifier,
         })
     }
 
@@ -540,9 +542,9 @@ impl<'a> Lexer<'a> {
         // Consumes '-'.
         self.take_byte();
 
-        // Ejects if stream is exhausted or byte is non-customizable symbol.
-        if self.end_of_stream() || !self.this_byte().is_customizable_symbol() {
-            return Ok(TokenType::Operator);
+        // Ejects if stream is exhausted or byte is non-operative symbol.
+        if self.end_of_stream() || !self.this_byte().is_operative() {
+            return Ok(TokenType::CustomOperator);
         }
 
         // Ejects if byte is '>'.
@@ -550,7 +552,7 @@ impl<'a> Lexer<'a> {
             // Consumes '>'.
             self.take_byte();
 
-            return Ok(TokenType::Arrow);
+            return Ok(TokenType::FunctionArrow);
         }
 
         // Consumes line comment if byte is '-'.
@@ -558,10 +560,10 @@ impl<'a> Lexer<'a> {
             return self.take_line_comment();
         }
 
-        // Consumes subsequent customizable symbols.
-        self.take_while(U8::is_customizable_symbol);
+        // Consumes subsequent operative symbols.
+        self.take_while(U8::is_operative);
 
-        Ok(TokenType::Operator)
+        Ok(TokenType::CustomOperator)
     }
 
     /// Consumes a multiline string literal.
@@ -603,7 +605,7 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        Ok(TokenType::TextLit)
+        Ok(TokenType::MultilineStringLiteral)
     }
 
     /// Consumes a number literal.
@@ -615,7 +617,7 @@ impl<'a> Lexer<'a> {
 
             // Eject if stream is exhausted.
             if self.end_of_stream() {
-                return Ok(TokenType::IntLit);
+                return Ok(TokenType::IntegerLiteral);
             }
 
             // Consumes hexadecimal literal if byte is 'X' or 'x'.
@@ -642,7 +644,7 @@ impl<'a> Lexer<'a> {
 
         // Ejects if stream is exhausted.
         if self.end_of_stream() {
-            return Ok(TokenType::IntLit);
+            return Ok(TokenType::IntegerLiteral);
         }
 
         // Consumes floating-point literal if byte is '.'.
@@ -660,7 +662,7 @@ impl<'a> Lexer<'a> {
             return Err(ErrorType::TODO);
         }
 
-        Ok(TokenType::IntLit)
+        Ok(TokenType::IntegerLiteral)
     }
 
     /// Consumes an octal literal.
@@ -683,7 +685,7 @@ impl<'a> Lexer<'a> {
             }
 
             // Errors if byte is invalid octal.
-            if self.this_byte().is_identifier() && !self.this_byte().is_octal() {
+            if self.this_byte().is_identifier_tail() && !self.this_byte().is_octal() {
                 return Err(ErrorType::TODO);
             }
 
@@ -693,15 +695,15 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        Ok(TokenType::OctLit)
+        Ok(TokenType::OctalLiteral)
     }
 
     /// Consumes a custom operator.
     fn take_operator(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        // Consumes subsequent customizable symbols.
-        self.take_while(U8::is_customizable_symbol);
+        // Consumes subsequent operative symbols.
+        self.take_while(U8::is_operative);
 
-        Ok(TokenType::Operator)
+        Ok(TokenType::CustomOperator)
     }
 
     /// Consumes a single-line string literal.
@@ -730,7 +732,7 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        Ok(TokenType::StrLit)
+        Ok(TokenType::SinglelineStringLiteral)
     }
 
     /// Consumes a string literal.
@@ -750,7 +752,7 @@ impl<'a> Lexer<'a> {
 
             // Ejects if stream is exhausted.
             if self.end_of_stream() {
-                return Ok(TokenType::StrLit);
+                return Ok(TokenType::SinglelineStringLiteral);
             }
 
             // Consumes multiline string literal if byte is '"'.
@@ -758,7 +760,7 @@ impl<'a> Lexer<'a> {
                 return self.take_multiline_string_literal();
             }
 
-            return Ok(TokenType::StrLit);
+            return Ok(TokenType::SinglelineStringLiteral);
         }
 
         self.take_single_line_string_literal()
@@ -788,7 +790,7 @@ impl<'a> Lexer<'a> {
             return Err(ErrorType::TODO);
         }
 
-        Ok(TokenType::CharLit)
+        Ok(TokenType::CharacterLiteral)
     }
 
     /// Consumes a unicode escape sequence.
@@ -851,15 +853,32 @@ impl<'a> Lexer<'a> {
         // Consumes '\''.
         self.take_byte();
 
-        Ok(TokenType::CharLit)
+        Ok(TokenType::CharacterLiteral)
     }
 
     /// Consumes an uppercase identifier.
     fn take_uppercase_identifier(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes subsequent identifier bytes.
-        self.take_while(U8::is_identifier);
+        self.take_while(U8::is_identifier_tail);
 
-        Ok(TokenType::UpperIdent)
+        Ok(TokenType::UppercaseIdentifier)
+    }
+
+    /// Consumes the vertical bar or a custom operator beginning with the
+    /// vertical bar.
+    fn take_vertical_bar(&mut self) -> Result<TokenType, ErrorType<'a>> {
+        // Consumes '|'.
+        self.take_byte();
+
+        // Ejects if stream is exhausted or byte is non-operative symbol.
+        if self.end_of_stream() || !self.this_byte().is_operative() {
+            return Ok(TokenType::VerticalBar);
+        }
+
+        // Consumes subsequent operative symbols.
+        self.take_while(U8::is_operative);
+
+        Ok(TokenType::CustomOperator)
     }
 
     /// Consumes whitespace.
@@ -966,121 +985,119 @@ mod tests {
     }
 
     #[test]
-    fn lex_single_character_symbols() {
-        check("`", TokenType::Backtick);
+    fn lex_reserved_symbols() {
+        check("\\", TokenType::Backslash);
         check(":", TokenType::Colon);
         check(",", TokenType::Comma);
-        check(".", TokenType::Dot);
-        check("=", TokenType::Equals);
+        check("=", TokenType::EqualsSign);
         check("{", TokenType::LeftBrace);
         check("[", TokenType::LeftBracket);
-        check("(", TokenType::LeftParen);
+        check("(", TokenType::LeftParenthesis);
+        check(".", TokenType::Period);
         check("}", TokenType::RightBrace);
         check("]", TokenType::RightBracket);
-        check(")", TokenType::RightParen);
-        check(";", TokenType::Semicolon);
+        check(")", TokenType::RightParenthesis);
+        check("_", TokenType::Underscore);
+        check("|", TokenType::VerticalBar);
     }
 
     #[test]
-    fn lex_double_character_symbols() {
-        check("->", TokenType::Arrow);
-        check("..", TokenType::DoubleDot);
+    fn lex_reserved_operators() {
+        check("->", TokenType::FunctionArrow);
+        check("..", TokenType::Ellipsis);
     }
 
     #[test]
     fn lex_single_character_operators() {
-        check("!", TokenType::Operator);
-        check("#", TokenType::Operator);
-        check("$", TokenType::Operator);
-        check("%", TokenType::Operator);
-        check("&", TokenType::Operator);
-        check("*", TokenType::Operator);
-        check("+", TokenType::Operator);
-        check("-", TokenType::Operator);
-        check("/", TokenType::Operator);
-        check("<", TokenType::Operator);
-        check(">", TokenType::Operator);
-        check("?", TokenType::Operator);
-        check("@", TokenType::Operator);
-        check("\\", TokenType::Operator);
-        check("^", TokenType::Operator);
-        check("|", TokenType::Operator);
-        check("~", TokenType::Operator);
+        check("!", TokenType::CustomOperator);
+        check("%", TokenType::CustomOperator);
+        check("&", TokenType::CustomOperator);
+        check("*", TokenType::CustomOperator);
+        check("+", TokenType::CustomOperator);
+        check("-", TokenType::CustomOperator);
+        check("/", TokenType::CustomOperator);
+        check("<", TokenType::CustomOperator);
+        check(">", TokenType::CustomOperator);
+        check("?", TokenType::CustomOperator);
+        check("^", TokenType::CustomOperator);
     }
 
     #[test]
     fn lex_double_character_operators() {
-        check("|>", TokenType::Operator);
-        check("<|", TokenType::Operator);
-        check(":>", TokenType::Operator);
-        check("<:", TokenType::Operator);
+        check("|>", TokenType::CustomOperator);
+        check("<|", TokenType::CustomOperator);
+        check(":>", TokenType::CustomOperator);
+        check("<:", TokenType::CustomOperator);
     }
 
     #[test]
     fn lex_character_literal() {
-        check(r#"'a'"#, TokenType::CharLit);
-        check(r#"'0'"#, TokenType::CharLit);
-        check(r#"'Z'"#, TokenType::CharLit);
-        check(r#"'"'"#, TokenType::CharLit);
-        check(r#"'Σ'"#, TokenType::CharLit);
-        check(r#"'🙈'"#, TokenType::CharLit);
-        check(r#"'\t'"#, TokenType::CharLit);
-        check(r#"'\"'"#, TokenType::CharLit);
-        check(r#"'\''"#, TokenType::CharLit);
-        check(r#"'\u{1F648}'"#, TokenType::CharLit);
+        check(r#"'a'"#, TokenType::CharacterLiteral);
+        check(r#"'0'"#, TokenType::CharacterLiteral);
+        check(r#"'Z'"#, TokenType::CharacterLiteral);
+        check(r#"'"'"#, TokenType::CharacterLiteral);
+        check(r#"'Σ'"#, TokenType::CharacterLiteral);
+        check(r#"'🙈'"#, TokenType::CharacterLiteral);
+        check(r#"'\t'"#, TokenType::CharacterLiteral);
+        check(r#"'\"'"#, TokenType::CharacterLiteral);
+        check(r#"'\''"#, TokenType::CharacterLiteral);
+        check(r#"'\u{1F648}'"#, TokenType::CharacterLiteral);
     }
 
     #[test]
     fn lex_integer_literal() {
-        check("0", TokenType::IntLit);
-        check("42", TokenType::IntLit);
-        check("9000", TokenType::IntLit);
-        check("12_000", TokenType::IntLit);
-        check("5e3", TokenType::IntLit);
-        check("235e+12", TokenType::IntLit);
+        check("0", TokenType::IntegerLiteral);
+        check("42", TokenType::IntegerLiteral);
+        check("9000", TokenType::IntegerLiteral);
+        check("12_000", TokenType::IntegerLiteral);
+        check("5e3", TokenType::IntegerLiteral);
+        check("235e+12", TokenType::IntegerLiteral);
     }
 
     #[test]
     fn lex_binary_literal() {
-        check("0b10101010", TokenType::BinLit);
-        check("0b_0101_0101", TokenType::BinLit);
-        check("0B11110000", TokenType::BinLit);
-        check("0B_0000_1111", TokenType::BinLit);
+        check("0b10101010", TokenType::BinaryLiteral);
+        check("0b_0101_0101", TokenType::BinaryLiteral);
+        check("0B11110000", TokenType::BinaryLiteral);
+        check("0B_0000_1111", TokenType::BinaryLiteral);
     }
 
     #[test]
     fn lex_octal_literal() {
-        check("0o537", TokenType::OctLit);
-        check("0o_265_103", TokenType::OctLit);
-        check("0O123", TokenType::OctLit);
-        check("0O_654_321", TokenType::OctLit);
+        check("0o537", TokenType::OctalLiteral);
+        check("0o_265_103", TokenType::OctalLiteral);
+        check("0O123", TokenType::OctalLiteral);
+        check("0O_654_321", TokenType::OctalLiteral);
     }
 
     #[test]
     fn lex_hexadecimal_literal() {
-        check("0xFF", TokenType::HexLit);
-        check("0x_00_0A", TokenType::HexLit);
-        check("0XFF12", TokenType::HexLit);
-        check("0X_A5_2E", TokenType::HexLit);
+        check("0xFF", TokenType::HexadecimalLiteral);
+        check("0x_00_0A", TokenType::HexadecimalLiteral);
+        check("0XFF12", TokenType::HexadecimalLiteral);
+        check("0X_A5_2E", TokenType::HexadecimalLiteral);
     }
 
     #[test]
     fn lex_floating_point_literal() {
-        check("3.14", TokenType::FloatLit);
-        check("0.123_456", TokenType::FloatLit);
-        check("6.022e23", TokenType::FloatLit);
-        check("6.022e+23", TokenType::FloatLit);
-        check("1.602e-19", TokenType::FloatLit);
-        check("1.602_176_634e-19", TokenType::FloatLit);
+        check("3.14", TokenType::FloatingPointLiteral);
+        check("0.123_456", TokenType::FloatingPointLiteral);
+        check("6.022e23", TokenType::FloatingPointLiteral);
+        check("6.022e+23", TokenType::FloatingPointLiteral);
+        check("1.602e-19", TokenType::FloatingPointLiteral);
+        check("1.602_176_634e-19", TokenType::FloatingPointLiteral);
     }
 
     #[test]
     fn lex_singleline_string_literal() {
-        check(r#""Hello!""#, TokenType::StrLit);
-        check(r#""How are you?""#, TokenType::StrLit);
-        check(r#""🙈🙉🙊""#, TokenType::StrLit);
-        check(r#""this\n\t\"that\"""#, TokenType::StrLit);
-        check(r#""\u{1F648}\u{1F649}\u{1F64A}""#, TokenType::StrLit);
+        check(r#""Hello!""#, TokenType::SinglelineStringLiteral);
+        check(r#""How are you?""#, TokenType::SinglelineStringLiteral);
+        check(r#""🙈🙉🙊""#, TokenType::SinglelineStringLiteral);
+        check(r#""this\n\t\"that\"""#, TokenType::SinglelineStringLiteral);
+        check(
+            r#""\u{1F648}\u{1F649}\u{1F64A}""#,
+            TokenType::SinglelineStringLiteral,
+        );
     }
 
     #[test]
@@ -1090,45 +1107,45 @@ mod tests {
                create "multiline strings" which
                can have unescaped quotes and newlines.
                """"#,
-            TokenType::TextLit,
+            TokenType::MultilineStringLiteral,
         );
     }
 
     #[test]
     fn lex_lowercase_identifier() {
-        check("a", TokenType::LowerIdent);
-        check("hello", TokenType::LowerIdent);
-        check("my_name", TokenType::LowerIdent);
-        check("identifier", TokenType::LowerIdent);
-        check("hi123", TokenType::LowerIdent);
+        check("a", TokenType::LowercaseIdentifier);
+        check("hello", TokenType::LowercaseIdentifier);
+        check("my_name", TokenType::LowercaseIdentifier);
+        check("identifier", TokenType::LowercaseIdentifier);
+        check("hi123", TokenType::LowercaseIdentifier);
     }
 
     #[test]
     fn lex_uppercase_identifier() {
-        check("Hello", TokenType::UpperIdent);
-        check("MyName", TokenType::UpperIdent);
+        check("Hello", TokenType::UppercaseIdentifier);
+        check("MyName", TokenType::UppercaseIdentifier);
     }
 
     #[test]
-    fn lex_keywords() {
-        check("if", TokenType::If);
-        check("then", TokenType::Then);
-        check("else", TokenType::Else);
-        check("case", TokenType::Case);
-        check("of", TokenType::Of);
-        check("let", TokenType::Let);
-        check("in", TokenType::In);
-        check("infix", TokenType::Infix);
-        check("left", TokenType::Left);
-        check("right", TokenType::Right);
-        check("non", TokenType::Non);
-        check("module", TokenType::Module);
-        check("import", TokenType::Import);
-        check("exposing", TokenType::Exposing);
-        check("as", TokenType::As);
-        check("where", TokenType::Where);
-        check("type", TokenType::Type);
-        check("alias", TokenType::Alias);
+    fn lex_reserved_keywords() {
+        check("if", TokenType::IfKeyword);
+        check("then", TokenType::ThenKeyword);
+        check("else", TokenType::ElseKeyword);
+        check("case", TokenType::CaseKeyword);
+        check("of", TokenType::OfKeyword);
+        check("let", TokenType::LetKeyword);
+        check("in", TokenType::InKeyword);
+        check("infix", TokenType::InfixKeyword);
+        check("left", TokenType::LeftKeyword);
+        check("right", TokenType::RightKeyword);
+        check("non", TokenType::NonKeyword);
+        check("module", TokenType::ModuleKeyword);
+        check("import", TokenType::ImportKeyword);
+        check("exposing", TokenType::ExposingKeyword);
+        check("as", TokenType::AsKeyword);
+        check("where", TokenType::WhereKeyword);
+        check("type", TokenType::TypeKeyword);
+        check("alias", TokenType::AliasKeyword);
     }
 
     #[test]
@@ -1138,18 +1155,18 @@ mod tests {
     }
 
     #[test]
-    fn lex_line_comment() {
-        check("-- This is a line comment", TokenType::LineComment);
+    fn lex_singleline_comment() {
+        check("-- This is a line comment", TokenType::SinglelineComment);
     }
 
     #[test]
-    fn lex_block_comment() {
+    fn lex_multiline_comment() {
         check(
             r#"{- This is a block comment
                   {- which can be nested -}
                   {- multiple times. -}
                -}"#,
-            TokenType::BlockComment,
+            TokenType::MultilineComment,
         );
     }
 }

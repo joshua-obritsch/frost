@@ -145,6 +145,29 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Fixed(2, 1),
             },
+            ErrorType::UnexpectedCharacter => Error {
+                header: "UNEXPECTED CHARACTER",
+                problem: indoc! {r#"
+                    I got stuck on this character:
+                "#},
+                suggestion: indoc! {r#"
+                    It it not used for anything in Frost syntax. It is used for multiline strings in
+                    some languages though, so if you want a string that spans multiple lines, you
+                    can use Frost's multiline string syntax like this:
+
+                        """
+                        # Multiline Strings
+
+                        - start with triple double quotes
+                        - write whatever you want
+                        - no need to escape newlines or double quotes
+                        - end with triple double quotes
+                        """
+
+                    Otherwise I do not know what is going on! Try removing the character?
+                "#},
+                underline_type: UnderlineType::Character,
+            },
             ErrorType::WeirdNumber(_) => Error {
                 header: "WEIRD NUMBER",
                 problem: indoc! {r#"
@@ -179,6 +202,7 @@ pub enum ErrorType<'a> {
     EndlessComment,
     MissingSingleQuote,
     UnknownEscape,
+    UnexpectedCharacter,
     WeirdNumber(&'a [u8]),
     TODO,
 }
