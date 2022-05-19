@@ -163,7 +163,7 @@ pub enum TokenType {
     /// Used as the opening delimiter to override the order of operations.
     ///
     /// **Cannot** be used _in_ or _as_ a custom operator.
-    LeftParen,
+    LeftParenthesis,
 
     /// # Period _'.'_
     ///
@@ -191,7 +191,7 @@ pub enum TokenType {
     /// Used as the closing delimiter to override the order of operations.
     ///
     /// **Cannot** be used _in_ or _as_ a custom operator.
-    RightParen,
+    RightParenthesis,
 
     /// # Underscore _'\_'_
     ///
