@@ -6,27 +6,27 @@ pub(crate) trait U8 {
     /// Includes only the following variant:
     /// - '0' | 48
     ///
-    /// Used in the prefix of box literals.
+    /// Used to analyze the prefix of box literals.
     ///
     /// Note: _box_ stands for **b**inary, **o**ctal or he**x**adecimal.
     fn is_0(&self) -> bool;
 
-    /// Determines if the given byte is an _additive_ symbol.
+    /// Determines if the given byte is an _additive symbol_.
     ///
     /// Includes the following variants:
     /// - '+' | 43
     /// - '-' | 45
     ///
-    /// Used in both integer and floating-point literals.
+    /// Used to analyze both integer and floating-point literals.
     fn is_additive(&self) -> bool;
 
-    /// Determines if the given byte is a _letter_.
+    /// Determines if the given byte is an upper- or lowercase _letter_.
     ///
     /// Includes the following ranges:
     /// - 'A'..='Z' | 65..=90
     /// - 'a'..='z' | 97..=122
     ///
-    /// Used in both integer and floating-point literals.
+    /// Used to analyze both integer and floating-point literals.
     fn is_alphabetic(&self) -> bool;
 
     /// Determines if the given byte is the letter _'B'_ or _'b'_.
@@ -35,7 +35,7 @@ pub(crate) trait U8 {
     /// - 'B' | 66
     /// - 'b' | 98
     ///
-    /// Used in the prefix of binary literals.
+    /// Used to analyze the prefix of binary literals.
     fn is_b(&self) -> bool;
 
     /// Determines if the given byte is the _backslash_.
@@ -43,17 +43,17 @@ pub(crate) trait U8 {
     /// Includes only the following variant:
     /// - '\\' | 92
     ///
-    /// Used as the escape character in character and string literals.
+    /// Used to analyze an escape sequence in character literals.
     fn is_backslash(&self) -> bool;
 
-    /// Determines if the given byte is a _binary_ digit.
+    /// Determines if the given byte is a valid _binary digit_.
     ///
     /// Includes the following variants:
     /// - '0' | 48
     /// - '1' | 49
     /// - '_' | 95
     ///
-    /// Used in binary literals.
+    /// Used to analyze the root of binary literals.
     /// Underscores are permitted.
     fn is_binary(&self) -> bool;
 
@@ -62,35 +62,32 @@ pub(crate) trait U8 {
     /// Includes only the following variant:
     /// - ':' | 58
     ///
-    /// Used as a built-in operator and in custom operators.
+    /// Used as a reserved symbol and in custom operators.
     fn is_colon(&self) -> bool;
 
-    /// Determines if the given byte is a _customizable symbol_.
+    /// Determines if the given byte is an _operative symbol_.
     ///
     /// Includes the following variants:
     /// - '!' | 33
-    /// - '$' | 36
     /// - '%' | 37
     /// - '&' | 38
     /// - '*' | 42
     /// - '+' | 43
     /// - '-' | 45
+    /// - '.' | 46
     /// - '/' | 47
     /// - ':' | 58
     /// - '<' | 60
     /// - '=' | 61
     /// - '>' | 62
     /// - '?' | 63
-    /// - '@' | 64
-    /// - '\\' | 92
     /// - '^' | 94
     /// - '|' | 124
-    /// - '~' | 126
     ///
     /// Used in custom operators.
     ///
-    /// Note: _'-'_ and _'='_ are also used as built-in operators.
-    fn is_customizable_symbol(&self) -> bool;
+    /// Note: _'.'_, _':'_ and _'='_ are also used as reserved symbols.
+    fn is_operative(&self) -> bool;
 
     /// Determines if the given byte is a _digit_.
     ///
@@ -100,16 +97,16 @@ pub(crate) trait U8 {
     /// Includes the following variant:
     /// - '_' | 95
     ///
-    /// Used in both integer and floating-point literals.
+    /// Used to analyze both integer and floating-point literals.
     /// Underscores are permitted.
     fn is_digit(&self) -> bool;
 
     /// Determines if the given byte is the _double quote_.
     ///
     /// Includes only the following variant:
-    /// - '"' | 34
+    /// - '\"' | 34
     ///
-    /// Used as the delimiter for string literals.
+    /// Used to analyze string literals.
     fn is_double_quote(&self) -> bool;
 
     /// Determines if the given byte is the letter _'E'_ or _'e'_.
@@ -118,16 +115,16 @@ pub(crate) trait U8 {
     /// - 'E' | 69
     /// - 'e' | 101
     ///
-    /// Used in both integer and floating-point literals for exponentiation.
+    /// Used to analyze both integer and floating-point literals.
     fn is_e(&self) -> bool;
 
-    /// Determines if the given byte is the _equals_ sign.
+    /// Determines if the given byte is the _equals sign_.
     ///
     /// Includes only the following variant:
     /// - '=' | 61
     ///
-    /// Used as a built-in operator and in custom operators.
-    fn is_equals(&self) -> bool;
+    /// Used as a reserved symbol and in custom operators.
+    fn is_equals_sign(&self) -> bool;
 
     /// Determines if the given byte is a valid _escape character_.
     ///
@@ -148,7 +145,7 @@ pub(crate) trait U8 {
     /// Includes only the following variant:
     /// - '>' | 62
     ///
-    /// Used in the built-in arrow operator and in custom operators.
+    /// Used in the function arrow and in custom operators.
     fn is_greater_than(&self) -> bool;
 
     /// Determines if the given byte is a _hexadecimal_ digit.
@@ -165,7 +162,7 @@ pub(crate) trait U8 {
     /// Underscore are permitted.
     fn is_hexadecimal(&self) -> bool;
 
-    /// Determines if the given byte is valid in an _identifier_.
+    /// Determines if the given byte is an _identifier tail_.
     ///
     /// Includes the following ranges:
     /// - '0'..='9' | 48..=57
@@ -177,7 +174,7 @@ pub(crate) trait U8 {
     ///
     /// Used only for trailing bytes in an identifier.
     /// Underscores are permitted.
-    fn is_identifier(&self) -> bool;
+    fn is_identifier_tail(&self) -> bool;
 
     /// Determines if the given byte is a valid UTF-8 _leader byte_.
     ///
@@ -205,7 +202,7 @@ pub(crate) trait U8 {
     /// Used in single-line comments.
     fn is_line_feed(&self) -> bool;
 
-    /// Determines if the given byte is the _minus_ sign.
+    /// Determines if the given byte is the _minus sign_.
     ///
     /// Includes only the following variant:
     /// - '-' | 45
@@ -347,19 +344,17 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
-    fn is_customizable_symbol(&self) -> bool {
+    fn is_operative(&self) -> bool {
         *self == 33
-            || *self >= 36 && *self <= 38
+            || *self == 37
+            || *self == 38
             || *self == 42
             || *self == 43
-            || *self == 45
-            || *self == 47
+            || *self >= 45 && *self <= 47
             || *self == 58
-            || *self >= 60 && *self <= 64
-            || *self == 92
+            || *self >= 60 && *self <= 63
             || *self == 94
             || *self == 124
-            || *self == 126
     }
 
     #[inline(always)]
@@ -378,7 +373,7 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
-    fn is_equals(&self) -> bool {
+    fn is_equals_sign(&self) -> bool {
         *self == 61
     }
 
@@ -407,7 +402,7 @@ impl U8 for u8 {
     }
 
     #[inline(always)]
-    fn is_identifier(&self) -> bool {
+    fn is_identifier_tail(&self) -> bool {
         *self >= 97 && *self <= 122
             || *self >= 65 && *self <= 90
             || *self >= 48 && *self <= 57
@@ -498,17 +493,24 @@ impl U8 for u8 {
 /// Contains a list of functions that transform raw bytes into other data types.
 pub(crate) trait RefArrayU8 {
     /// Transforms the byte string into a hexadecimal value.
+    ///
+    /// Assumes the byte string is already valid hexadecimal.
     fn to_hex(&self) -> i64;
 
     /// Transforms the byte string into a string slice.
+    ///
+    /// Assumes the byte string is valid UTF-8.
     fn to_string(&self) -> &str;
 }
 
 impl RefArrayU8 for &[u8] {
     fn to_hex(&self) -> i64 {
+        // Initializes hexadecimal result to 0.
         let mut result: i64 = 0;
 
+        // Reverses and enumerates over byte string.
         for (i, byte) in self.iter().rev().enumerate() {
+            // Retrieves hexadecimal value.
             let value = match byte {
                 48..=57 => byte - 48,
                 65..=70 => byte - 55,
@@ -516,6 +518,7 @@ impl RefArrayU8 for &[u8] {
                 _ => unreachable!(),
             };
 
+            // Adds value to result.
             result += (16 as i64).pow(i as u32) * (value as i64);
         }
 
