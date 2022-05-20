@@ -196,6 +196,7 @@ enum UnderlineType {
     Fixed(usize, usize),
 }
 
+#[derive(Debug, PartialEq)]
 pub enum ErrorType<'a> {
     BadCodePoint,
     BadUnicodeEscape,
