@@ -24,364 +24,342 @@ pub struct Token<'a> {
 pub enum TokenType {
     /** Reserved Keywords *********************************************************/
 
-    /// # Type Keyword _"type"_
+    /// # Type Keyword
     ///
-    /// Used to define custom types and type aliases.
+    /// Defined by the following variant:
+    ///
+    /// - "type" | [116, 121, 112, 101]
     TypeKeyword,
 
-    /// # Alias Keyword _"alias"_
+    /// # Alias Keyword
     ///
-    /// Used to define type aliases.
+    /// Defined by the following variant:
+    ///
+    /// - "alias" | [97, 108, 105, 97, 115]
     AliasKeyword,
 
-    /// # If Keyword _"if"_
+    /// # If Keyword
     ///
-    /// Used in if-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "if" | [105, 102]
     IfKeyword,
 
-    /// # Then Keyword _"then"_
+    /// # Then Keyword
     ///
-    /// Used in if-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "then" | [116, 104, 101, 110]
     ThenKeyword,
 
-    /// # Else Keyword _"else"_
+    /// # Else Keyword
     ///
-    /// Used in if-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "else" | [101, 108, 115, 101]
     ElseKeyword,
 
-    /// # Case Keyword _"case"_
+    /// # Case Keyword
     ///
-    /// Used in case-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "case" | [99, 97, 115, 101]
     CaseKeyword,
 
-    /// # Of Keyword _"of"_
+    /// # Of Keyword
     ///
-    /// Used in case-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "of" | [111, 102]
     OfKeyword,
 
-    /// # Let Keyword _"let"_
+    /// # Let Keyword
     ///
-    /// Used in let-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "let" | [108, 101, 116]
     LetKeyword,
 
-    /// # In Keyword _"in"_
+    /// # In Keyword
     ///
-    /// Used in let-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "in" | [105, 110]
     InKeyword,
 
-    /// # Infix Keyword _"infix"_
+    /// # Infix Keyword
     ///
-    /// Used to define infix operators.
+    /// Defined by the following variant:
+    ///
+    /// - "infix" | [105, 110, 102, 105, 120]
     InfixKeyword,
 
-    /// # Left Keyword _"left"_
+    /// # Left Keyword
     ///
-    /// Used to define an infix operator as left-associative.
+    /// Defined by the following variant:
+    ///
+    /// - "left" | [108, 101, 102, 116]
     LeftKeyword,
 
-    /// # Right Keyword _"right"_
+    /// # Right Keyword
     ///
-    /// Used to define an infix operator as right-associative.
+    /// Defined by the following variant:
+    ///
+    /// - "right" | [114, 105, 103, 104, 116]
     RightKeyword,
 
-    /// # Non Keyword _"non"_
+    /// # Non Keyword
     ///
-    /// Used to define an infix operator as non-associative.
+    /// Defined by the following variant:
+    ///
+    /// - "non" | [110, 111, 110]
     NonKeyword,
 
-    /// # Module Keyword _"module"_
+    /// # Module Keyword
     ///
-    /// Used to define a module.
+    /// Defined by the following variant:
+    ///
+    /// - "module" | [109, 111, 100, 117, 108, 101]
     ModuleKeyword,
 
-    /// # Import Keyword _"import"_
+    /// # Import Keyword
     ///
-    /// Used to import a module.
+    /// Defined by the following variant:
+    ///
+    /// - "import" | [105, 109, 112, 111, 114, 116]
     ImportKeyword,
 
-    /// # Exposing Keyword _"exposing"_
+    /// # Exposing Keyword
     ///
-    /// Used to expose functions and data types from a module.
+    /// Defined by the following variant:
+    ///
+    /// - "exposing" | [101, 120, 112, 111, 115, 105, 110, 103]
     ExposingKeyword,
 
-    /// # As Keyword _"as"_
+    /// # As Keyword
     ///
-    /// Used to qualify an import with an alias.
+    /// Defined by the following variant:
+    ///
+    /// - "as" | [97, 115]
     AsKeyword,
 
-    /// # Where Keyword _"where"_
+    /// # Where Keyword
     ///
-    /// Used in where-expressions.
+    /// Defined by the following variant:
+    ///
+    /// - "where" | [119, 104, 101, 114, 101]
     WhereKeyword,
 
     /** Reserved Symbols **********************************************************/
 
-    /// # Backslash _'\\\\'_
+    /// # Backslash
     ///
-    /// Used to signify a lambda function.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - '\\' | 92
     Backslash,
 
-    /// # Colon _':'_
+    /// # Colon
     ///
-    /// Used to signify a type annotation.
+    /// Defined by the following variant:
     ///
-    /// **Can** be used _in_ but not _as_ a custom operator.
+    /// - ':' | 58
     Colon,
 
-    /// # Comma _','_
+    /// # Comma
     ///
-    /// Used to separate arguments in a list.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - ',' | 44
     Comma,
 
-    /// # Equals Sign _'='_
+    /// # Equals Sign
     ///
-    /// Used to signify assignment.
+    /// Defined by the following variant:
     ///
-    /// **Can** be used _in_ but not _as_ a custom operator.
+    /// - '=' | 61
     EqualsSign,
 
-    /// # Left Brace _'{'_
+    /// # Left Brace
     ///
-    /// Used as the opening delimiter for record literals.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - '{' | 123
     LeftBrace,
 
-    /// # Left Bracket _'['_
+    /// # Left Bracket
     ///
-    /// Used as the opening delimiter for list literals.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - '[' | 91
     LeftBracket,
 
-    /// # Left Parenthesis _'('_
+    /// # Left Parenthesis
     ///
-    /// Used as the opening delimiter to override the order of operations.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - '(' | 40
     LeftParenthesis,
 
-    /// # Period _'.'_
+    /// # Period
     ///
-    /// Used to access fields in a record.
+    /// Defined by the following variant:
     ///
-    /// **Can** be used _in_ but not _as_ a custom operator.
+    /// - '.' | 46
     Period,
 
-    /// # Right Brace _'}'_
+    /// # Right Brace
     ///
-    /// Used as the closing delimiter for record literals.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - '}' | 125
     RightBrace,
 
-    /// # Right Bracket _']'_
+    /// # Right Bracket
     ///
-    /// Used as the closing delimiter for list literals.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - ']' | 93
     RightBracket,
 
-    /// # Right Parenthesis _')'_
+    /// # Right Parenthesis
     ///
-    /// Used as the closing delimiter to override the order of operations.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - ')' | 41
     RightParenthesis,
 
-    /// # Underscore _'\_'_
+    /// # Underscore
     ///
-    /// Used to signify that a variable should be ignored.
+    /// Defined by the following variant:
     ///
-    /// **Cannot** be used _in_ or _as_ a custom operator.
+    /// - '_' | 95
     Underscore,
 
-    /// # Vertical Bar _'|'_
+    /// # Vertical Bar
     ///
-    /// Used to signify a record update.
+    /// Defined by the following variant:
     ///
-    /// **Can** be used _in_ but not _as_ a custom operator.
+    /// - '|' | 124
     VerticalBar,
 
     /** Reserved Operators ********************************************************/
 
-    /// # Ellipsis _".."_
+    /// # Ellipsis
     ///
-    /// Used to expose everything from a module.
+    /// Defined by the following variant:
+    ///
+    /// - ".." | [46, 46]
     Ellipsis,
 
-    /// # Function Arrow _"->"_
+    /// # Function Arrow
     ///
-    /// Used to separate function arguments in type annotations.
-    /// Used in lambda functions to separate the arguments from the body.
-    /// Used to signify a branch in a case-expression.
+    /// Defined by the following variant:
+    ///
+    /// - "->" | [45, 62]
     FunctionArrow,
 
     /** Literals ******************************************************************/
 
-    /// # Character Literal _"Char"_
+    /// # Character Literal
     ///
-    /// A `Char` is a single unicode character. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - 'a'
-    /// - '0'
-    /// - 'Z'
-    /// - '?'
-    /// - '"'
-    /// - 'Σ'
-    /// - '🙈'
-    /// - '\t'
-    /// - '\"'
-    /// - '\''
-    /// - '\u{1F648}'
+    /// - '(\\u{[0-9A-Fa-f]+}|\\[\x20-\x7E]{1}|[^\x00-\x1F]{1})'
     CharacterLiteral,
 
-    /// # Integer Literal _"Int"_
+    /// # Integer Literal
     ///
-    /// An `Int` is a whole number. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - 0
-    /// - 42
-    /// - 6174
-    /// - 186_282
-    /// - 10e100
-    /// - 235E+12
+    /// - [0-9][0-9_]*([Ee]\+?[0-9]+)?
     IntegerLiteral,
 
-    /// # Floating-Point Literal _"Float"_
+    /// # Floating-Point Literal
     ///
-    /// A `Float` is a floating-point number. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - 0
-    /// - 42
-    /// - 3.1415
-    /// - 2.7182
-    /// - 6.022e23
-    /// - 6.022_151E+23
-    /// - 1.602e-19
-    /// - 6.626_068E-34
+    /// - [0-9][0-9_]*\.[0-9][0-9_]*([Ee][+\-]?[0-9]+)?
     FloatingPointLiteral,
 
-    /// # Binary Literal _"Int"_
+    /// # Binary Literal
     ///
-    /// A binary literal is an `Int`. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - 0b01000110
-    /// - 0B01110010
-    /// - 0b0110_1111
-    /// - 0B_01110011
-    /// - 0b_0111_0100
+    /// - 0[Bb][01][01_]*
     BinaryLiteral,
 
-    /// # Octal Literal _"Int"_
+    /// # Octal Literal
     ///
-    /// An octal literal is an `Int`. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - 0o530
-    /// - 0O644
-    /// - 0o_755
+    /// - 0[Oo][0-7][0-7_]*
     OctalLiteral,
 
-    /// # Hexadecimal Literal _"Int"_
+    /// # Hexadecimal Literal
     ///
-    /// A hexadecimal literal is an `Int`. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - 0xFF
-    /// - 0X1234
-    /// - 0x_57_3A
+    /// - 0[Xx][0-9A-Fa-f][0-9A-Fa-f_]*
     HexadecimalLiteral,
 
-    /// # Singleline String Literal _"String"_
+    /// # Singleline String Literal
     ///
-    /// A singleline string literal is a `String`. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - "Hello!"
-    /// - "How are you?"
-    /// - "🙈🙉🙊"
-    /// - "this\n\t\\"that\\""
-    /// - "\u{1F648}\u{1F649}\u{1F64A}"
+    /// - "(\\[\x20-\x7E]|[^"\\\x00-\x1F])*"
     SinglelineStringLiteral,
 
-    /// # Multiline String Literal _"String"_
+    /// # Multiline String Literal
     ///
-    /// A multiline string literal is a `String`. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - """Triple double quotes let you
-    ///   create "multiline strings" which
-    ///   can have unescaped quotes and newlines.
-    ///   """
+    /// - """[^\x00-\x08\x0E-\x1F]*"""
     MultilineStringLiteral,
 
     /** Comments ******************************************************************/
 
     /// # Singleline Comment
     ///
-    /// A singleline comment spans a single line. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - -- This is a line comment.
+    /// - --[^\n\r]*
     SinglelineComment,
 
     /// # Multiline Comment
     ///
-    /// A multiline comment spans multiple lines. Valid syntax includes:
-    ///
-    /// - {- This is a block comment
-    ///      {- which can be nested -}
-    ///      {- multiple times. -}
-    ///   -}
+    /// Defined by a custom implementation that allows recursion.
     MultilineComment,
 
     /** Identifiers ***************************************************************/
 
     /// # Lowercase Identifier
     ///
-    /// A lowercase identifier is used to name functions. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - a
-    /// - hello
-    /// - myName
-    /// - identifier
-    /// - hi123
+    /// - [a-z][0-9A-Za-z_]*
     LowercaseIdentifier,
 
     /// # Uppercase Identifier
     ///
-    /// An uppercase identifier is used to name modules, data types, custom types
-    /// and type aliases. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - A
-    /// - Hello
-    /// - MyName
-    /// - Identifier
-    /// - Hi123
+    /// - [A-Z][0-9A-Za-z_]*
     UppercaseIdentifier,
 
     /** Miscellaneous *************************************************************/
 
     /// # Custom Operator
     ///
-    /// A custom operator is used in binary expressions. Valid syntax includes:
+    /// Defined by the following regular expression:
     ///
-    /// - \+
-    /// - \-
-    /// - ++
-    /// - |>
-    /// - <|
+    /// - [+-/*=.<>:&|^?%!]{2,}|[+\-/*<>&^?%!]{1}
     CustomOperator,
 
     /// # Whitespace
     ///
-    /// Whitespace is invisible and includes the following characters:
+    /// Defined by the following regular expression:
     ///
-    /// - '\t' | 9
-    /// - '\n' | 10
-    /// - '\v' | 11
-    /// - '\f' | 12
-    /// - '\r' | 13
-    /// - ' '  | 32
+    /// - [\x09-\x0D\x20]*
     Whitespace,
 }
