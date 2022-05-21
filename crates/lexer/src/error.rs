@@ -20,14 +20,13 @@ impl<'a> fmt::Display for LexicalError<'a> {
         let offset = indent
             + match error.underline_type {
                 UnderlineType::Character => self.token_end,
-                UnderlineType::Stripped | UnderlineType::StrippedLeft => self.token_start + 1,
+                UnderlineType::Stripped => self.token_start + 1,
                 //UnderlineType::Token => self.token_start,
                 UnderlineType::Fixed(_, offset) => self.token_start + offset,
             };
         let repeat = match error.underline_type {
             UnderlineType::Character => 1,
             UnderlineType::Stripped => self.token_end - self.token_start - 1,
-            UnderlineType::StrippedLeft => self.token_end - self.token_start,
             //UnderlineType::Token => self.token_end - self.token_start,
             UnderlineType::Fixed(length, _) => length,
         };
@@ -68,16 +67,6 @@ struct Error {
 impl Error {
     fn from_type(error_type: &ErrorType) -> Error {
         match error_type {
-            ErrorType::BadCodePoint => Error {
-                header: "BAD UNICODE ESCAPE",
-                problem: indoc! {r#"
-                    This is not a valid code point:
-                "#},
-                suggestion: indoc! {r#"
-                    The valid code points are between 0 and 10FFFF inclusive.
-                "#},
-                underline_type: UnderlineType::StrippedLeft,
-            },
             ErrorType::BadUnicodeEscape => Error {
                 header: "BAD UNICODE ESCAPE",
                 problem: indoc! {r#"
@@ -191,14 +180,12 @@ impl Error {
 enum UnderlineType {
     Character,
     Stripped,
-    StrippedLeft,
     //Token,
     Fixed(usize, usize),
 }
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorType<'a> {
-    BadCodePoint,
     BadUnicodeEscape,
     EndlessComment,
     MissingSingleQuote,

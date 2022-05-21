@@ -59,29 +59,43 @@ impl<'a> Lexer<'a> {
 
     /// Retrieves the next token type in the stream.
     fn next_token_type(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        match self.text[self.cursor] {
-            32 | 9..=13 => self.take_whitespace(),
-            65..=90 => self.take_uppercase_identifier(),
-            97..=122 => self.take_lowercase_identifier(),
-            48..=57 => self.take_number_literal(),
-            34 => self.take_string_literal(),
-            39 => self.take_character_literal(),
-            45 => self.take_minus_sign(),
-            46 => self.take_period(),
-            58 => self.take_colon(),
-            61 => self.take_equals_sign(),
-            123 => self.take_left_brace(),
-            124 => self.take_vertical_bar(),
-            40 => Ok(TokenType::LeftParenthesis),
-            41 => Ok(TokenType::RightParenthesis),
-            44 => Ok(TokenType::Comma),
-            91 => Ok(TokenType::LeftBracket),
-            92 => Ok(TokenType::Backslash),
-            93 => Ok(TokenType::RightBracket),
-            95 => Ok(TokenType::Underscore),
-            96 => Err(ErrorType::UnexpectedCharacter),
-            125 => Ok(TokenType::RightBrace),
-            32..=126 => self.take_operator(),
+        match self.this_byte() {
+            // Matches complex expressions.
+            9..=13 | 32 => self.take_whitespace(),
+            b'a'..=b'z' => self.take_lowercase_identifier(),
+            b'A'..=b'Z' => self.take_uppercase_identifier(),
+            b'0'..=b'9' => self.take_number_literal(),
+            b'=' => self.take_equals_sign(),
+            b'-' => self.take_minus_sign(),
+            b':' => self.take_colon(),
+            b'.' => self.take_period(),
+            b'{' => self.take_left_brace(),
+            b'"' => self.take_string_literal(),
+            b'\'' => self.take_character_literal(),
+            b'|' => self.take_vertical_bar(),
+
+            // Matches valid characters.
+            b'(' => Ok(TokenType::LeftParenthesis),
+            b')' => Ok(TokenType::RightParenthesis),
+            b',' => Ok(TokenType::Comma),
+            b'[' => Ok(TokenType::LeftBracket),
+            b'\\' => Ok(TokenType::Backslash),
+            b']' => Ok(TokenType::RightBracket),
+            b'_' => Ok(TokenType::Underscore),
+            b'}' => Ok(TokenType::RightBrace),
+
+            // Matches unused characters.
+            b'#' => Err(ErrorType::TODO),
+            b'$' => Err(ErrorType::TODO),
+            b';' => Err(ErrorType::TODO),
+            b'@' => Err(ErrorType::TODO),
+            b'`' => Err(ErrorType::UnexpectedCharacter),
+            b'~' => Err(ErrorType::TODO),
+
+            // Matches operative symbols.
+            b'!'..=b'^' => self.take_operator(),
+
+            // Matches invalid characters.
             _ => Err(ErrorType::TODO),
         }
     }
@@ -158,7 +172,7 @@ impl<'a> Lexer<'a> {
                 continue;
             }
 
-            // Errors if byte is invalid binary digit.
+            // Errors if byte is otherwise alphanumeric.
             if self.this_byte().is_alphanumeric() {
                 return Err(ErrorType::TODO);
             }
@@ -253,44 +267,6 @@ impl<'a> Lexer<'a> {
         Ok(TokenType::CustomOperator)
     }
 
-    /// Consumes the period, ellipsis or a custom operator beginning with the period or
-    /// ellipsis.
-    fn take_period(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        // Consumes '.'.
-        self.take_byte();
-
-        // Ejects if stream is exhausted.
-        if self.end_of_stream() {
-            return Ok(TokenType::Period);
-        }
-
-        // Handles case where byte is '.'.
-        if self.this_byte().is_period() {
-            // Consumes '.'.
-            self.take_byte();
-
-            // Ejects if stream is exhausted or byte is non-operative.
-            if self.end_of_stream() || !self.this_byte().is_operative() {
-                return Ok(TokenType::Ellipsis);
-            }
-
-            // Consumes subsequent operative symbols.
-            self.take_while(U8::is_operative);
-
-            return Ok(TokenType::CustomOperator);
-        }
-
-        // Ejects if byte is non-operative.
-        if !self.this_byte().is_operative() {
-            return Ok(TokenType::Period);
-        }
-
-        // Consumes subsequent operative symbols.
-        self.take_while(U8::is_operative);
-
-        Ok(TokenType::CustomOperator)
-    }
-
     /// Consumes the equals sign or a custom operator beginning with the equals sign.
     fn take_equals_sign(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '='.
@@ -367,7 +343,7 @@ impl<'a> Lexer<'a> {
             return self.take_float_exponent();
         }
 
-        // Errors if byte is alphabetic.
+        // Errors if byte is otherwise alphabetic.
         if self.this_byte().is_alphabetic() {
             return Err(ErrorType::TODO);
         }
@@ -394,12 +370,12 @@ impl<'a> Lexer<'a> {
                 break;
             }
 
-            // Continues is byte is hexadecimal.
+            // Continues if byte is hexadecimal.
             if self.this_byte().is_hexadecimal_tail() {
                 continue;
             }
 
-            // Errors if byte is invalid hexadecimal.
+            // Errors if byte is otherwise alphanumeric.
             if self.this_byte().is_alphanumeric() {
                 return Err(ErrorType::TODO);
             }
@@ -457,7 +433,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes a line comment.
     fn take_line_comment(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        // Consumes subsequent bytes until and including '\n'.
+        // Consumes subsequent bytes until but excluding '\n'.
         self.take_until(U8::is_line_feed);
 
         Ok(TokenType::SinglelineComment)
@@ -465,17 +441,19 @@ impl<'a> Lexer<'a> {
 
     /// Consumes a lowercase identifier or keyword.
     fn take_lowercase_identifier(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        // Stores current cursor position in stream.
+        // Stores token start position in stream.
         let start_pos = self.cursor;
 
-        // Consumes subsequent identifier bytes.
+        // Consumes subsequent trailing identifier bytes.
         self.take_while(U8::is_identifier_tail);
 
-        // Stores reference to obtained identifier.
-        let identifier = &self.text[start_pos..self.cursor];
+        // Stores reference to token text.
+        let text = &self.text[start_pos..self.cursor];
 
-        // Captures keywords if present or defaults to identifier.
-        Ok(match identifier {
+        // Captures keywords if present or defaults to lowercase identifier.
+        Ok(match text {
+            b"type" => TokenType::TypeKeyword,
+            b"alias" => TokenType::AliasKeyword,
             b"if" => TokenType::IfKeyword,
             b"then" => TokenType::ThenKeyword,
             b"else" => TokenType::ElseKeyword,
@@ -492,19 +470,17 @@ impl<'a> Lexer<'a> {
             b"exposing" => TokenType::ExposingKeyword,
             b"as" => TokenType::AsKeyword,
             b"where" => TokenType::WhereKeyword,
-            b"type" => TokenType::TypeKeyword,
-            b"alias" => TokenType::AliasKeyword,
             _ => TokenType::LowercaseIdentifier,
         })
     }
 
-    /// Consumes the minus operator, the arrow operator, a custom operator
-    /// beginning with the minus symbol or a single-line comment.
+    /// Consumes the minus sign, the arrow operator, a custom operator beginning with
+    /// the minus sign or a single-line comment.
     fn take_minus_sign(&mut self) -> Result<TokenType, ErrorType<'a>> {
         // Consumes '-'.
         self.take_byte();
 
-        // Ejects if stream is exhausted or byte is non-operative symbol.
+        // Ejects if stream is exhausted or byte is non-operative.
         if self.end_of_stream() || !self.this_byte().is_operative() {
             return Ok(TokenType::CustomOperator);
         }
@@ -681,7 +657,7 @@ impl<'a> Lexer<'a> {
             return self.take_integer_exponent();
         }
 
-        // Errors if byte is alphabetic.
+        // Errors if byte is otherwise alphabetic.
         if self.this_byte().is_alphabetic() {
             return Err(ErrorType::TODO);
         }
@@ -713,7 +689,7 @@ impl<'a> Lexer<'a> {
                 continue;
             }
 
-            // Errors if byte is invalid octal.
+            // Errors if byte is otherwise alphanumeric.
             if self.this_byte().is_alphanumeric() {
                 return Err(ErrorType::TODO);
             }
@@ -732,6 +708,44 @@ impl<'a> Lexer<'a> {
         Ok(TokenType::CustomOperator)
     }
 
+    /// Consumes the period, the ellipsis or a custom operator beginning with the period
+    /// or the ellipsis.
+    fn take_period(&mut self) -> Result<TokenType, ErrorType<'a>> {
+        // Consumes '.'.
+        self.take_byte();
+
+        // Ejects if stream is exhausted.
+        if self.end_of_stream() {
+            return Ok(TokenType::Period);
+        }
+
+        // Handles case where byte is '.'.
+        if self.this_byte().is_period() {
+            // Consumes '.'.
+            self.take_byte();
+
+            // Ejects if stream is exhausted or byte is non-operative.
+            if self.end_of_stream() || !self.this_byte().is_operative() {
+                return Ok(TokenType::Ellipsis);
+            }
+
+            // Consumes subsequent operative symbols.
+            self.take_while(U8::is_operative);
+
+            return Ok(TokenType::CustomOperator);
+        }
+
+        // Ejects if byte is non-operative.
+        if !self.this_byte().is_operative() {
+            return Ok(TokenType::Period);
+        }
+
+        // Consumes subsequent operative symbols.
+        self.take_while(U8::is_operative);
+
+        Ok(TokenType::CustomOperator)
+    }
+
     /// Consumes a singleline string literal.
     fn take_single_line_string_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
         loop {
@@ -743,17 +757,13 @@ impl<'a> Lexer<'a> {
                 return Err(ErrorType::TODO);
             }
 
-            // Handles case where byte is '\\'.
+            // Continues if byte is '\\'.
             if self.this_byte().is_backslash() {
-                // Consumes '\\'.
-                self.take_byte();
+                continue;
+            }
 
-                // Errors if stream is exhausted.
-                if self.end_of_stream() {
-                    return Err(ErrorType::TODO);
-                }
             // Breaks if byte is '"'.
-            } else if self.this_byte().is_double_quote() {
+            if self.this_byte().is_double_quote() {
                 break;
             }
         }
@@ -837,9 +847,6 @@ impl<'a> Lexer<'a> {
             return Err(ErrorType::BadUnicodeEscape);
         }
 
-        // Stores starting position of code point.
-        let start_pos = self.cursor;
-
         loop {
             // Consumes hexadecimal digit.
             self.take_byte();
@@ -860,14 +867,6 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        // Stores code point.
-        let code_point = &self.text[start_pos..self.cursor];
-
-        // Errors if code point is invalid.
-        if code_point.to_hex() > 0x10FFFF {
-            return Err(ErrorType::BadCodePoint);
-        }
-
         // Consumes '}'.
         self.take_byte();
 
@@ -884,7 +883,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes an uppercase identifier.
     fn take_uppercase_identifier(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        // Consumes subsequent identifier bytes.
+        // Consumes subsequent trailing identifier bytes.
         self.take_while(U8::is_identifier_tail);
 
         Ok(TokenType::UppercaseIdentifier)
@@ -896,7 +895,7 @@ impl<'a> Lexer<'a> {
         // Consumes '|'.
         self.take_byte();
 
-        // Ejects if stream is exhausted or byte is non-operative symbol.
+        // Ejects if stream is exhausted or byte is non-operative.
         if self.end_of_stream() || !self.this_byte().is_operative() {
             return Ok(TokenType::VerticalBar);
         }
@@ -956,16 +955,8 @@ impl<'a> Lexer<'a> {
             // Consumes byte.
             self.take_byte();
 
-            // Breaks if stream is exhausted.
-            if self.end_of_stream() {
-                break;
-            }
-
-            // Breaks if condition is met.
-            if cond(&self.this_byte()) {
-                // Consumes byte.
-                self.take_byte();
-
+            // Breaks if stream is exhausted or condition is met.
+            if self.end_of_stream() || cond(&self.this_byte()) {
                 break;
             }
         }
@@ -988,7 +979,7 @@ impl<'a> Lexer<'a> {
         self
     }
 
-    /// Returns the current byte in the stream.
+    /// Retrieves the current byte in the stream.
     #[inline(always)]
     fn this_byte(&self) -> u8 {
         self.text[self.cursor]

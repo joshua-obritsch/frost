@@ -1,16 +1,3 @@
-// all symbols
-// !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
-// binop
-// +-/*=.<>:&|^?%!
-// unused
-// #$;@`~
-// special
-// "',\_
-// parens
-// ()[]{}
-// reserved
-// . | -> = : ..
-
 /// Represents a token scanned by the lexer.
 #[derive(Debug, PartialEq)]
 pub struct Token<'a> {

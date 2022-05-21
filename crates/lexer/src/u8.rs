@@ -324,22 +324,24 @@ pub(crate) trait U8 {
 impl U8 for u8 {
     #[inline(always)]
     fn is_0(&self) -> bool {
-        *self == 48
+        *self == b'0'
     }
 
     #[inline(always)]
     fn is_additive(&self) -> bool {
-        *self == 43 || *self == 45
+        *self == b'+' || *self == b'-'
     }
 
     #[inline(always)]
     fn is_alphabetic(&self) -> bool {
-        *self >= 97 && *self <= 122 || *self >= 65 && *self <= 90
+        *self >= b'a' && *self <= b'z' || *self >= b'A' && *self <= b'Z'
     }
 
     #[inline(always)]
     fn is_alphanumeric(&self) -> bool {
-        *self >= 48 && *self <= 57 || *self >= 97 && *self <= 122 || *self >= 65 && *self <= 90
+        *self >= b'a' && *self <= b'z'
+            || *self >= b'A' && *self <= b'Z'
+            || *self >= b'0' && *self <= b'9'
     }
 
     #[inline(always)]
@@ -349,27 +351,27 @@ impl U8 for u8 {
 
     #[inline(always)]
     fn is_b(&self) -> bool {
-        *self == 98 || *self == 66
+        *self == b'b' || *self == b'B'
     }
 
     #[inline(always)]
     fn is_backslash(&self) -> bool {
-        *self == 92
+        *self == b'\\'
     }
 
     #[inline(always)]
     fn is_binary_head(&self) -> bool {
-        *self == 48 || *self == 49
+        *self == b'0' || *self == b'1'
     }
 
     #[inline(always)]
     fn is_binary_tail(&self) -> bool {
-        *self == 48 || *self == 49 || *self == 95
+        *self == b'0' || *self == b'1' || *self == b'_'
     }
 
     #[inline(always)]
     fn is_colon(&self) -> bool {
-        *self == 58
+        *self == b':'
     }
 
     #[inline(always)]
@@ -379,53 +381,55 @@ impl U8 for u8 {
 
     #[inline(always)]
     fn is_digit_head(&self) -> bool {
-        *self >= 48 && *self <= 57
+        *self >= b'0' && *self <= b'9'
     }
 
     #[inline(always)]
     fn is_digit_tail(&self) -> bool {
-        *self >= 48 && *self <= 57 || *self == 95
+        *self >= b'0' && *self <= b'9' || *self == b'_'
     }
 
     #[inline(always)]
     fn is_double_quote(&self) -> bool {
-        *self == 34
+        *self == b'"'
     }
 
     #[inline(always)]
     fn is_e(&self) -> bool {
-        *self == 101 || *self == 69
+        *self == b'e' || *self == b'E'
     }
 
     #[inline(always)]
     fn is_equals(&self) -> bool {
-        *self == 61
+        *self == b'='
     }
 
     #[inline(always)]
     fn is_greater_than(&self) -> bool {
-        *self == 62
+        *self == b'>'
     }
 
     #[inline(always)]
     fn is_hexadecimal_head(&self) -> bool {
-        *self >= 48 && *self <= 57 || *self >= 65 && *self <= 70 || *self >= 97 && *self <= 102
+        *self >= b'0' && *self <= b'9'
+            || *self >= b'a' && *self <= b'f'
+            || *self >= b'A' && *self <= b'F'
     }
 
     #[inline(always)]
     fn is_hexadecimal_tail(&self) -> bool {
-        *self >= 48 && *self <= 57
-            || *self >= 65 && *self <= 70
-            || *self >= 97 && *self <= 102
-            || *self == 95
+        *self >= b'0' && *self <= b'9'
+            || *self >= b'a' && *self <= b'f'
+            || *self >= b'A' && *self <= b'F'
+            || *self == b'_'
     }
 
     #[inline(always)]
     fn is_identifier_tail(&self) -> bool {
-        *self >= 97 && *self <= 122
-            || *self >= 65 && *self <= 90
-            || *self >= 48 && *self <= 57
-            || *self == 95
+        *self >= b'a' && *self <= b'z'
+            || *self >= b'A' && *self <= b'Z'
+            || *self >= b'0' && *self <= b'9'
+            || *self == b'_'
     }
 
     #[inline(always)]
@@ -435,7 +439,7 @@ impl U8 for u8 {
 
     #[inline(always)]
     fn is_left_brace(&self) -> bool {
-        *self == 123
+        *self == b'{'
     }
 
     #[inline(always)]
@@ -445,56 +449,61 @@ impl U8 for u8 {
 
     #[inline(always)]
     fn is_minus(&self) -> bool {
-        *self == 45
+        *self == b'-'
     }
 
     #[inline(always)]
     fn is_o(&self) -> bool {
-        *self == 111 || *self == 79
+        *self == b'o' || *self == b'O'
     }
 
     #[inline(always)]
     fn is_octal_head(&self) -> bool {
-        *self >= 48 && *self <= 55
+        *self >= b'0' && *self <= b'7'
     }
 
     #[inline(always)]
     fn is_octal_tail(&self) -> bool {
-        *self >= 48 && *self <= 55 || *self == 95
+        *self >= b'0' && *self <= b'7' || *self == b'_'
     }
 
     #[inline(always)]
     fn is_operative(&self) -> bool {
-        *self == 33
-            || *self == 37
-            || *self == 38
-            || *self == 42
-            || *self == 43
-            || *self >= 45 && *self <= 47
-            || *self == 58
-            || *self >= 60 && *self <= 63
-            || *self == 94
-            || *self == 124
+        *self == b'!'
+            || *self == b'%'
+            || *self == b'&'
+            || *self == b'*'
+            || *self == b'+'
+            || *self == b'-'
+            || *self == b'.'
+            || *self == b'/'
+            || *self == b':'
+            || *self == b'<'
+            || *self == b'='
+            || *self == b'>'
+            || *self == b'?'
+            || *self == b'^'
+            || *self == b'|'
     }
 
     #[inline(always)]
     fn is_period(&self) -> bool {
-        *self == 46
+        *self == b'.'
     }
 
     #[inline(always)]
     fn is_plus(&self) -> bool {
-        *self == 43
+        *self == b'+'
     }
 
     #[inline(always)]
     fn is_right_brace(&self) -> bool {
-        *self == 125
+        *self == b'}'
     }
 
     #[inline(always)]
     fn is_single_quote(&self) -> bool {
-        *self == 39
+        *self == b'\''
     }
 
     #[inline(always)]
@@ -504,7 +513,7 @@ impl U8 for u8 {
 
     #[inline(always)]
     fn is_u(&self) -> bool {
-        *self == 117 || *self == 85
+        *self == b'u' || *self == b'U'
     }
 
     #[inline(always)]
@@ -514,7 +523,7 @@ impl U8 for u8 {
 
     #[inline(always)]
     fn is_x(&self) -> bool {
-        *self == 120 || *self == 88
+        *self == b'x' || *self == b'X'
     }
 
     fn unicode_length(&self) -> u8 {
