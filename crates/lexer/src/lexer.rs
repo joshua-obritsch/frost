@@ -79,8 +79,8 @@ impl<'a> Lexer<'a> {
             92 => Ok(TokenType::Backslash),
             93 => Ok(TokenType::RightBracket),
             95 => Ok(TokenType::Underscore),
-            125 => Ok(TokenType::RightBrace),
             96 => Err(ErrorType::UnexpectedCharacter),
+            125 => Ok(TokenType::RightBrace),
             32..=126 => self.take_operator(),
             _ => Err(ErrorType::TODO),
         }
