@@ -129,6 +129,18 @@ pub(crate) trait U8 {
     /// - '=' | 61
     fn is_equals(&self) -> bool;
 
+    /// Determines if the given byte is an escape character.
+    ///
+    /// Includes the following variants:
+    ///
+    /// - '"' | 34
+    /// - '\'' | 39
+    /// - '\\' | 92
+    /// - 'n' | 110
+    /// - 'r' | 114
+    /// - 't' | 116
+    fn is_escape(&self) -> bool;
+
     /// Determines if the given byte is the greater than sign.
     ///
     /// Includes only the following variant:
@@ -402,6 +414,16 @@ impl U8 for u8 {
     #[inline(always)]
     fn is_equals(&self) -> bool {
         *self == b'='
+    }
+
+    #[inline(always)]
+    fn is_escape(&self) -> bool {
+        *self == b'"'
+            || *self == b'\''
+            || *self == b'\\'
+            || *self == b'n'
+            || *self == b'r'
+            || *self == b't'
     }
 
     #[inline(always)]

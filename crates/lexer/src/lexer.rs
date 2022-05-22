@@ -188,9 +188,14 @@ impl<'a> Lexer<'a> {
         // Consumes '\''.
         self.take_byte();
 
-        // Errors if stream is exhausted or byte is '\''.
-        if self.end_of_stream() || self.this_byte().is_single_quote() {
+        // Errors if stream is exhausted.
+        if self.end_of_stream() || self.this_byte().is_control() {
             return Err(ErrorType::MissingSingleQuote);
+        }
+
+        // Errors if byte is '\''.
+        if self.this_byte().is_single_quote() {
+            return Err(ErrorType::NeedsDoubleQuotes);
         }
 
         // Handles case where byte is '\\'.
@@ -208,8 +213,8 @@ impl<'a> Lexer<'a> {
                 return self.take_unicode_escape_sequence();
             }
 
-            // Errors if byte is control character.
-            if self.this_byte().is_control() {
+            // Errors if byte is non-escape character.
+            if !self.this_byte().is_escape() {
                 return Err(ErrorType::UnknownEscape);
             }
 
@@ -1071,7 +1076,24 @@ mod tests {
         check_pass(r#"'\''"#, TokenType::CharacterLiteral);
         check_pass(r#"'\u{1F648}'"#, TokenType::CharacterLiteral);
 
-        check_fail(r#"'"#, ErrorType::MissingSingleQuote);
+        check_fail("'", ErrorType::MissingSingleQuote);
+        check_fail("'\n", ErrorType::MissingSingleQuote);
+        check_fail("'a", ErrorType::MissingSingleQuote);
+        check_fail("'ab", ErrorType::MissingSingleQuote);
+        check_fail("''", ErrorType::NeedsDoubleQuotes);
+        check_fail("'\\", ErrorType::UnknownEscape);
+        check_fail("'\\\n", ErrorType::UnknownEscape);
+        check_fail("'\\a", ErrorType::UnknownEscape);
+        check_fail("'\\ab", ErrorType::UnknownEscape);
+        check_fail("'\\n", ErrorType::MissingSingleQuote);
+        check_fail("'\\nb", ErrorType::MissingSingleQuote);
+        check_fail("'\\u", ErrorType::BadUnicodeEscape);
+        check_fail("'\\ub", ErrorType::BadUnicodeEscape);
+        check_fail("'\\u{", ErrorType::BadUnicodeEscape);
+        check_fail("'\\u{}", ErrorType::BadUnicodeEscape);
+        check_fail("'\\u{A", ErrorType::BadUnicodeEscape);
+        check_fail("'\\u{g}", ErrorType::BadUnicodeEscape);
+        check_fail("'\\u{A}", ErrorType::MissingSingleQuote);
     }
 
     #[test]

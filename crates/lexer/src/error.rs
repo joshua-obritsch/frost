@@ -21,13 +21,13 @@ impl<'a> fmt::Display for LexicalError<'a> {
             + match error.underline_type {
                 UnderlineType::Character => self.token_end,
                 UnderlineType::Stripped => self.token_start + 1,
-                //UnderlineType::Token => self.token_start,
+                UnderlineType::Token => self.token_start,
                 UnderlineType::Fixed(_, offset) => self.token_start + offset,
             };
         let repeat = match error.underline_type {
             UnderlineType::Character => 1,
             UnderlineType::Stripped => self.token_end - self.token_start - 1,
-            //UnderlineType::Token => self.token_end - self.token_start,
+            UnderlineType::Token => self.token_end - self.token_start + 1,
             UnderlineType::Fixed(length, _) => length,
         };
 
@@ -110,6 +110,23 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
+            ErrorType::NeedsDoubleQuotes => Error {
+                header: "NEEDS DOUBLE QUOTES",
+                problem: indoc! {r#"
+                    The following string uses single quotes:
+                "#},
+                suggestion: indoc! {r#"
+                    Please switch to double quotes instead:
+
+                        'this' => "this"
+
+                    Note: Frost uses double quotes for strings like "hello", whereas it uses single
+                    quotes for individual characters like 'a' and 'ø'. This distinction helps with
+                    code like (String.any (\c -> c == 'X') "90210") where you are inspecting
+                    individual characters.
+                "#},
+                underline_type: UnderlineType::Token,
+            },
             ErrorType::UnknownEscape => Error {
                 header: "UNKNOWN ESCAPE",
                 problem: indoc! {r#"
@@ -180,7 +197,7 @@ impl Error {
 enum UnderlineType {
     Character,
     Stripped,
-    //Token,
+    Token,
     Fixed(usize, usize),
 }
 
@@ -189,6 +206,7 @@ pub enum ErrorType<'a> {
     BadUnicodeEscape,
     EndlessComment,
     MissingSingleQuote,
+    NeedsDoubleQuotes,
     UnknownEscape,
     UnexpectedCharacter,
     WeirdNumber(&'a [u8]),
