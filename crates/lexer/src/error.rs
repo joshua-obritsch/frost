@@ -65,6 +65,7 @@ struct Error {
 }
 
 impl Error {
+    /// Generates an error from an error type.
     fn from_type(error_type: &ErrorType) -> Error {
         match error_type {
             ErrorType::BadUnicodeEscape => Error {
