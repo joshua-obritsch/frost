@@ -13,6 +13,7 @@ pub struct LexicalError<'a> {
 }
 
 impl<'a> fmt::Display for LexicalError<'a> {
+    /// Formats a lexical error.
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let error = Error::from_type(&self.error_type);
         let line_text = self.line_text.to_string();
