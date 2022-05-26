@@ -102,6 +102,7 @@ impl<'a> Lexer<'a> {
 
     /// Captures an error.
     fn take_error(&mut self, error_type: ErrorType<'a>, start_pos: usize) -> LexicalError<'a> {
+        // Stores starting position of current line.
         let mut line_start_pos = self.cursor;
 
         if line_start_pos > 0 {
