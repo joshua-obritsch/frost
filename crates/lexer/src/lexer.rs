@@ -105,6 +105,7 @@ impl<'a> Lexer<'a> {
         // Stores starting position of current line.
         let mut line_start_pos = self.cursor;
 
+        // Decrements starting posting of current line.
         if line_start_pos > 0 {
             line_start_pos -= 1;
         }
