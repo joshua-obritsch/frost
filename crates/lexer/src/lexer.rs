@@ -105,12 +105,13 @@ impl<'a> Lexer<'a> {
         // Stores starting position of current line.
         let mut line_start_pos = self.cursor;
 
-        // Decrements starting posting of current line.
+        // Decrements starting position of current line.
         if line_start_pos > 0 {
             line_start_pos -= 1;
         }
 
         loop {
+            // Increments starting position of current line.
             if line_start_pos == 0 {
                 if self.text[line_start_pos].is_line_feed() {
                     line_start_pos += 1;
