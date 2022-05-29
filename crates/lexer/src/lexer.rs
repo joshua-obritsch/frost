@@ -120,6 +120,7 @@ impl<'a> Lexer<'a> {
                 break;
             }
 
+            // Increments starting position of current line.
             if self.text[line_start_pos].is_line_feed() {
                 line_start_pos += 1;
 
