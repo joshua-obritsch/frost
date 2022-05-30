@@ -133,6 +133,7 @@ impl<'a> Lexer<'a> {
         let mut line_end_pos = self.cursor;
 
         loop {
+            // Breaks if stream is exhausted.
             if line_end_pos == self.text.len() {
                 break;
             }
