@@ -1,5 +1,5 @@
 /// Contains a list of functions used by the lexer to determine various
-/// characteristics of the scanned bytes.
+/// characteristics of a byte while scanning.
 pub(crate) trait U8 {
     /// Determines if the given byte is the digit '0'.
     ///
