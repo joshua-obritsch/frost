@@ -58,6 +58,7 @@ impl<'a> fmt::Display for LexicalError<'a> {
     }
 }
 
+/// A lexical error.
 struct Error {
     header: &'static str,
     problem: &'static str,
