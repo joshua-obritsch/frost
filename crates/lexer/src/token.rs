@@ -1,17 +1,23 @@
-/// Represents a token scanned by the lexer.
+/// A `Token` is a structure consisting of a `value` (an indivisible group of
+/// characters) and a `type_` (a lexically unambiguous variant).
 #[derive(Debug, PartialEq)]
 pub struct Token<'a> {
-    pub text: &'a [u8],
-    pub text_start: usize,
     pub type_: TokenType,
+    pub value: &'a [u8],
 }
 
-/// Represents the type of token scanned by the lexer.
+/// A `TokenType` is a data type consisting of a fixed set of lexically unambiguous
+/// variants.
 #[derive(Debug, PartialEq)]
 pub enum TokenType {
-    /** Reserved Keywords *********************************************************/
+    /** ||> Reserved Keywords *******************************************************/
+
+    /**  |> Type Declarations *******************************************************/
 
     /// # Type Keyword
+    ///
+    /// Used to declare a custom data type.
+    /// Used together with the keyword `alias` to declare a type alias.
     ///
     /// Defined by the following variant:
     ///
@@ -20,12 +26,18 @@ pub enum TokenType {
 
     /// # Alias Keyword
     ///
+    /// Used together with the keyword `type` to declare a type alias.
+    ///
     /// Defined by the following variant:
     ///
     /// - "alias" | [97, 108, 105, 97, 115]
     AliasKeyword,
 
+    /**  |> If-Expressions **********************************************************/
+
     /// # If Keyword
+    ///
+    /// Used to introduce an if-expression.
     ///
     /// Defined by the following variant:
     ///
@@ -34,6 +46,8 @@ pub enum TokenType {
 
     /// # Then Keyword
     ///
+    /// Used to introduce the true branch of an if-expression.
+    ///
     /// Defined by the following variant:
     ///
     /// - "then" | [116, 104, 101, 110]
@@ -41,12 +55,18 @@ pub enum TokenType {
 
     /// # Else Keyword
     ///
+    /// Used to introduce the false branch of an if-expression.
+    ///
     /// Defined by the following variant:
     ///
     /// - "else" | [101, 108, 115, 101]
     ElseKeyword,
 
+    /**  |> Case-Expressions ********************************************************/
+
     /// # Case Keyword
+    ///
+    /// Used to introduce a case-expression.
     ///
     /// Defined by the following variant:
     ///
@@ -55,12 +75,18 @@ pub enum TokenType {
 
     /// # Of Keyword
     ///
+    /// Used to introduce the body of a case-expression.
+    ///
     /// Defined by the following variant:
     ///
     /// - "of" | [111, 102]
     OfKeyword,
 
+    /**  |> Let-Expressions *********************************************************/
+
     /// # Let Keyword
+    ///
+    /// Used to introduce a let-expression.
     ///
     /// Defined by the following variant:
     ///
@@ -69,12 +95,18 @@ pub enum TokenType {
 
     /// # In Keyword
     ///
+    /// Used to introduce the body of a let-expression.
+    ///
     /// Defined by the following variant:
     ///
     /// - "in" | [105, 110]
     InKeyword,
 
+    /**  |> Operator Declarations ***************************************************/
+
     /// # Infix Keyword
+    ///
+    /// Used to introduce an operator declaration.
     ///
     /// Defined by the following variant:
     ///
@@ -83,12 +115,16 @@ pub enum TokenType {
 
     /// # Left Keyword
     ///
+    /// Used to declare an operator as left-associative in an operator declaration.
+    ///
     /// Defined by the following variant:
     ///
     /// - "left" | [108, 101, 102, 116]
     LeftKeyword,
 
     /// # Right Keyword
+    ///
+    /// Used to declare an operator as right-associative in an operator declaration.
     ///
     /// Defined by the following variant:
     ///
@@ -97,19 +133,38 @@ pub enum TokenType {
 
     /// # Non Keyword
     ///
+    /// Used to declare an operator as non-associative in an operator declaration.
+    ///
     /// Defined by the following variant:
     ///
     /// - "non" | [110, 111, 110]
     NonKeyword,
 
+    /**  |> Module Declarations *****************************************************/
+
     /// # Module Keyword
+    ///
+    /// Used to introduce a module declaration.
     ///
     /// Defined by the following variant:
     ///
     /// - "module" | [109, 111, 100, 117, 108, 101]
     ModuleKeyword,
 
+    /// # Where Keyword
+    ///
+    /// Used to introduce the body of a module declaration.
+    ///
+    /// Defined by the following variant:
+    ///
+    /// - "where" | [119, 104, 101, 114, 101]
+    WhereKeyword,
+
+    /**  |> Import Declarations *****************************************************/
+
     /// # Import Keyword
+    ///
+    /// Used to introduce an import declaration.
     ///
     /// Defined by the following variant:
     ///
@@ -118,6 +173,9 @@ pub enum TokenType {
 
     /// # Exposing Keyword
     ///
+    /// Used to expose a subset of functions and data types from a module in an import
+    /// declaration.
+    ///
     /// Defined by the following variant:
     ///
     /// - "exposing" | [101, 120, 112, 111, 115, 105, 110, 103]
@@ -125,21 +183,18 @@ pub enum TokenType {
 
     /// # As Keyword
     ///
+    /// Used to alias a module in an import declaration.
+    ///
     /// Defined by the following variant:
     ///
     /// - "as" | [97, 115]
     AsKeyword,
 
-    /// # Where Keyword
-    ///
-    /// Defined by the following variant:
-    ///
-    /// - "where" | [119, 104, 101, 114, 101]
-    WhereKeyword,
-
-    /** Reserved Symbols **********************************************************/
+    /** ||> Reserved Symbols ********************************************************/
 
     /// # Backslash
+    ///
+    /// Used to introduce a lambda function.
     ///
     /// Defined by the following variant:
     ///
@@ -148,12 +203,16 @@ pub enum TokenType {
 
     /// # Colon
     ///
+    /// Used to declare a data type.
+    ///
     /// Defined by the following variant:
     ///
     /// - ':' | 58
     Colon,
 
     /// # Comma
+    ///
+    /// Used to separate elements within a list.
     ///
     /// Defined by the following variant:
     ///
@@ -162,12 +221,16 @@ pub enum TokenType {
 
     /// # Equals Sign
     ///
+    /// Used to assign a value to a variable or record field.
+    ///
     /// Defined by the following variant:
     ///
     /// - '=' | 61
     EqualsSign,
 
     /// # Left Brace
+    ///
+    /// Used to introduce a record literal.
     ///
     /// Defined by the following variant:
     ///
@@ -176,12 +239,19 @@ pub enum TokenType {
 
     /// # Left Bracket
     ///
+    /// Used to introduce a list literal.
+    ///
     /// Defined by the following variant:
     ///
     /// - '[' | 91
     LeftBracket,
 
     /// # Left Parenthesis
+    ///
+    /// Used together with the right parenthesis `)` to override the order of operations
+    /// in an expression.
+    /// Used together with the right parenthesis `)` and the keyword `exposing` to
+    /// delimit exposed functions and data types in an import or module declaration.
     ///
     /// Defined by the following variant:
     ///
@@ -190,12 +260,16 @@ pub enum TokenType {
 
     /// # Period
     ///
+    /// Used to access a record field.
+    ///
     /// Defined by the following variant:
     ///
     /// - '.' | 46
     Period,
 
     /// # Right Brace
+    ///
+    /// Used to terminate a record literal.
     ///
     /// Defined by the following variant:
     ///
@@ -204,12 +278,19 @@ pub enum TokenType {
 
     /// # Right Bracket
     ///
+    /// Used to terminate a list literal.
+    ///
     /// Defined by the following variant:
     ///
     /// - ']' | 93
     RightBracket,
 
     /// # Right Parenthesis
+    ///
+    /// Used together with the left parenthesis `(` to override the order of operations
+    /// in an expression.
+    /// Used together with the left parenthesis `(` and the keyword `exposing` to delimit
+    /// exposed functions and data types in an import or module declaration.
     ///
     /// Defined by the following variant:
     ///
@@ -218,6 +299,9 @@ pub enum TokenType {
 
     /// # Underscore
     ///
+    /// Used as a placeholder to ignore a variable.
+    /// Used as the default case in a case-expression.
+    ///
     /// Defined by the following variant:
     ///
     /// - '_' | 95
@@ -225,14 +309,18 @@ pub enum TokenType {
 
     /// # Vertical Bar
     ///
+    /// Used to introduce a record update.
+    ///
     /// Defined by the following variant:
     ///
     /// - '|' | 124
     VerticalBar,
 
-    /** Reserved Operators ********************************************************/
+    /** ||> Reserved Operators ******************************************************/
 
     /// # Ellipsis
+    ///
+    /// Used to expose all functions and data types in import and module declarations.
     ///
     /// Defined by the following variant:
     ///
@@ -241,12 +329,15 @@ pub enum TokenType {
 
     /// # Function Arrow
     ///
+    /// Used to separate the argument and return type of a function.
+    /// Used to introduce a branch within a case-expression.
+    ///
     /// Defined by the following variant:
     ///
     /// - "->" | [45, 62]
     FunctionArrow,
 
-    /** Literals ******************************************************************/
+    /** ||> Literals ****************************************************************/
 
     /// # Character Literal
     ///
@@ -304,7 +395,7 @@ pub enum TokenType {
     /// - """[^\x00-\x08\x0E-\x1F]*"""
     MultilineStringLiteral,
 
-    /** Comments ******************************************************************/
+    /** Comments ********************************************************************/
 
     /// # Singleline Comment
     ///
@@ -318,7 +409,7 @@ pub enum TokenType {
     /// Defined by a custom implementation that allows recursion.
     MultilineComment,
 
-    /** Identifiers ***************************************************************/
+    /** Identifiers *****************************************************************/
 
     /// # Lowercase Identifier
     ///
@@ -334,7 +425,7 @@ pub enum TokenType {
     /// - [A-Z][0-9A-Za-z_]*
     UppercaseIdentifier,
 
-    /** Miscellaneous *************************************************************/
+    /** Miscellaneous ***************************************************************/
 
     /// # Custom Operator
     ///

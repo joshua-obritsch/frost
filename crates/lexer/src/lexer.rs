@@ -41,12 +41,11 @@ impl<'a> Lexer<'a> {
                     let text_end = self.cursor;
 
                     // Stores reference to token text.
-                    let text = &self.text[self.text_start..text_end];
+                    let lexeme = &self.text[self.text_start..text_end];
 
                     // Adds token to vector.
                     self.tokens.push(Token {
-                        text,
-                        text_start: self.text_start,
+                        value: lexeme,
                         type_: token_type,
                     });
                 }
