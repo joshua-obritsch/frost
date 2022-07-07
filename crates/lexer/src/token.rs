@@ -12,6 +12,56 @@ pub struct Token<'a> {
 pub enum TokenType {
     /** ||> Reserved Keywords *******************************************************/
 
+    /**  |> Module Declarations *****************************************************/
+
+    /// # Module Keyword
+    ///
+    /// Used to introduce a module declaration.
+    ///
+    /// Defined by the following variant:
+    ///
+    /// - "module" | [109, 111, 100, 117, 108, 101]
+    ModuleKeyword,
+
+    /// # Exposing Keyword
+    ///
+    /// Used to expose a subset of functions and data types from a module in a module
+    /// or import declaration.
+    ///
+    /// Defined by the following variant:
+    ///
+    /// - "exposing" | [101, 120, 112, 111, 115, 105, 110, 103]
+    ExposingKeyword,
+
+    /// # Where Keyword
+    ///
+    /// Used to introduce the body of a module declaration.
+    ///
+    /// Defined by the following variant:
+    ///
+    /// - "where" | [119, 104, 101, 114, 101]
+    WhereKeyword,
+
+    /**  |> Import Declarations *****************************************************/
+
+    /// # Import Keyword
+    ///
+    /// Used to introduce an import declaration.
+    ///
+    /// Defined by the following variant:
+    ///
+    /// - "import" | [105, 109, 112, 111, 114, 116]
+    ImportKeyword,
+
+    /// # As Keyword
+    ///
+    /// Used to alias a module in an import declaration.
+    ///
+    /// Defined by the following variant:
+    ///
+    /// - "as" | [97, 115]
+    AsKeyword,
+
     /**  |> Type Declarations *******************************************************/
 
     /// # Type Keyword
@@ -139,56 +189,6 @@ pub enum TokenType {
     ///
     /// - "non" | [110, 111, 110]
     NonKeyword,
-
-    /**  |> Module Declarations *****************************************************/
-
-    /// # Module Keyword
-    ///
-    /// Used to introduce a module declaration.
-    ///
-    /// Defined by the following variant:
-    ///
-    /// - "module" | [109, 111, 100, 117, 108, 101]
-    ModuleKeyword,
-
-    /// # Where Keyword
-    ///
-    /// Used to introduce the body of a module declaration.
-    ///
-    /// Defined by the following variant:
-    ///
-    /// - "where" | [119, 104, 101, 114, 101]
-    WhereKeyword,
-
-    /**  |> Import Declarations *****************************************************/
-
-    /// # Import Keyword
-    ///
-    /// Used to introduce an import declaration.
-    ///
-    /// Defined by the following variant:
-    ///
-    /// - "import" | [105, 109, 112, 111, 114, 116]
-    ImportKeyword,
-
-    /// # Exposing Keyword
-    ///
-    /// Used to expose a subset of functions and data types from a module in an import
-    /// declaration.
-    ///
-    /// Defined by the following variant:
-    ///
-    /// - "exposing" | [101, 120, 112, 111, 115, 105, 110, 103]
-    ExposingKeyword,
-
-    /// # As Keyword
-    ///
-    /// Used to alias a module in an import declaration.
-    ///
-    /// Defined by the following variant:
-    ///
-    /// - "as" | [97, 115]
-    AsKeyword,
 
     /** ||> Reserved Symbols ********************************************************/
 
