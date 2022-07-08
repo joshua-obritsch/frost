@@ -197,6 +197,7 @@ impl Error {
     }
 }
 
+/// Represents how an error is underlined.
 enum UnderlineType {
     Character,
     Stripped,
