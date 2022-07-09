@@ -205,6 +205,7 @@ enum UnderlineType {
     Fixed(usize, usize),
 }
 
+/// Represents an error type.
 #[derive(Debug, PartialEq)]
 pub enum ErrorType<'a> {
     BadUnicodeEscape,
