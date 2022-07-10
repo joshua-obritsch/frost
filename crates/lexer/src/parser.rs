@@ -1,6 +1,7 @@
 use crate::node::*;
 use crate::token::*;
 
+/// Represents a parser.
 pub struct Parser<'a> {
     pub cursor: usize,
     pub tokens: &'a Vec<Token<'a>>,
