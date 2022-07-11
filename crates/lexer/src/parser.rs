@@ -8,6 +8,7 @@ pub struct Parser<'a> {
 }
 
 impl<'a> Parser<'a> {
+    /// Creates a new parser.
     pub fn new(tokens: &'a Vec<Token<'a>>) -> Parser {
         Parser { cursor: 0, tokens }
     }
