@@ -13,6 +13,7 @@ impl<'a> Parser<'a> {
         Parser { cursor: 0, tokens }
     }
 
+    /// Parses a stream of tokens.
     pub fn scan(&mut self) -> Vec<NodeType> {
         let nodes: Vec<NodeType> = Vec::new();
 
