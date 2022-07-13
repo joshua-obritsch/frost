@@ -28,6 +28,7 @@ impl<'a> Parser<'a> {
         nodes
     }
 
+    /// Checks if end of stream has been reached.
     fn end_of_stream(&self) -> bool {
         self.cursor == self.tokens.len()
     }
