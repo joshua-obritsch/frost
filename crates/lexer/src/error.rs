@@ -36,6 +36,7 @@ impl<'a> fmt::Display for LexicalError<'a> {
         writeln!(f, "{}", error.problem)?;
         writeln!(f, "{}| {}", self.line_number, line_text)?;
 
+        // Draws the underline.
         writeln!(
             f,
             "{}{}",
