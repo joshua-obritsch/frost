@@ -1,11 +1,11 @@
 use lexer::lexer::*;
 
 fn main() {
-    let mut lexer = Lexer::new("  \n let test = 5");
+    let mut lexer = Lexer::new("test =\n    5 @ 5");
 
-    lexer.scan();
+    //lexer.scan();
 
-    println!("{:?}", lexer.tokens);
+    //println!("{:?}", lexer.tokens);
 
     if let Err(error) = lexer.scan() {
         println!("{}", error);

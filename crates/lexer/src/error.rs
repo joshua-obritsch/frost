@@ -61,9 +61,16 @@ impl<'a> fmt::Display for LexicalError<'a> {
 
 /// A lexical error.
 struct Error {
+    /// Describes the type of error.
     header: &'static str,
+
+    /// Describes the problem.
     problem: &'static str,
+
+    /// Gives some suggestions for fixing the error.
     suggestion: &'static str,
+
+    /// Determines how the error is underlined.
     underline_type: UnderlineType,
 }
 
@@ -102,6 +109,50 @@ impl Error {
                     start and end markers must always be balanced. Maybe that is the problem?
                 "#},
                 underline_type: UnderlineType::Fixed(2, 0),
+            },
+            ErrorType::EndlessString => Error {
+                header: "ENDLESS STRING",
+                problem: indoc! {r#"
+                    I got to the end of the line without seeing the closing double quote:
+                "#},
+                suggestion: indoc! {r#"
+                    Strings look like "this" with double quotes of each end. Is the closing double
+                    quote missing in your code?
+
+                    Note: For a string that spans multiple lines, you can use the multi-line string
+                    syntax like this:
+
+                        """
+                        # Multi-line Strings
+
+                        - start with tripple double quotes
+                        - write whatever you want
+                        - no need to escape newlines or double quotes
+                        - end with triple double quotes
+                        """
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::EndlessStringBlock => Error {
+                header: "ENDLESS STRING",
+                problem: indoc! {r#"
+                    I cannot find the end of this multi-line string:
+                "#},
+                suggestion: indoc! {r#"
+                    Add a """ somewhere after this to end the string.
+
+                    Note: Here is a valid multi-line string for reference:
+
+                        """
+                        # Multi-line Strings
+
+                        - start with tripple double quotes
+                        - write whatever you want
+                        - no need to escape newlines or double quotes
+                        - end with triple double quotes
+                        """
+                "#},
+                underline_type: UnderlineType::Fixed(3, 0),
             },
             ErrorType::MissingSingleQuote => Error {
                 header: "MISSING SINGLE QUOTE",
@@ -178,6 +229,44 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
+            ErrorType::UnexpectedDollarSign => Error {
+                header: "UNEXPECTED SYMBOL",
+                problem: indoc! {r#"
+                    I got stuck on this dollar sign:
+                "#},
+                suggestion: indoc! {r#"
+                    It is not used for anything in Frost syntax. Are you coming from a language where
+                    dollar signs can be used in variable names? If so, try a name that (1) starts
+                    with a letter an (2) only contains letters, numbers, and underscores.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::UnexpectedSemicolon => Error {
+                header: "UNEXPECTED SEMICOLON",
+                problem: indoc! {r#"
+                    I got stuck on this semicolon:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing it?
+
+                    Note: Some languages require semicolons at the end of each statement. These are
+                    often called C-line languages, and they usually share a lot of language design
+                    choices. (E.g. side-effects, for loops, etc.) Frost manages effects with commands
+                    and subscriptions instead, so there is no special syntax for "statements" and
+                    therefore no need to use semicolons to separate them.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::UnexpectedSymbol => Error {
+                header: "UNEXPECTED SYMBOL",
+                problem: indoc! {r#"
+                    I got stuck on this symbol:
+                "#},
+                suggestion: indoc! {r#"
+                    It is not used for anything in Frost syntax. Try removing it?
+                "#},
+                underline_type: UnderlineType::Character,
+            },
             ErrorType::WeirdNumber(_) => Error {
                 header: "WEIRD NUMBER",
                 problem: indoc! {r#"
@@ -185,6 +274,23 @@ impl Error {
                 "#},
                 suggestion: indoc! {r#"
                     Switching to {} or {}.0 will work though!
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::WeirdNumberFormat => Error {
+                header: "WEIRD NUMBER",
+                problem: indoc! {r#"
+                    I thought I was reading a number, but I ran into some weird stuff here:
+                "#},
+                suggestion: indoc! {r#"
+                    I recognize numbers in the following formats:
+
+                        42
+                        3.14
+                        6.022e23
+                        0x002B
+
+                    So is there a way to write it like one of those?
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -211,10 +317,16 @@ enum UnderlineType {
 pub enum ErrorType<'a> {
     BadUnicodeEscape,
     EndlessComment,
+    EndlessString,
+    EndlessStringBlock,
     MissingSingleQuote,
     NeedsDoubleQuotes,
     UnknownEscape,
     UnexpectedCharacter,
+    UnexpectedDollarSign,
+    UnexpectedSemicolon,
+    UnexpectedSymbol,
     WeirdNumber(&'a [u8]),
+    WeirdNumberFormat,
     TODO,
 }

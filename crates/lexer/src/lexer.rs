@@ -114,12 +114,12 @@ impl<'a> Lexer<'a> {
             b'}' => Ok(TokenType::RightBrace),
 
             // Matches unused characters.
-            b'#' => Err(ErrorType::TODO),
-            b'$' => Err(ErrorType::TODO),
-            b';' => Err(ErrorType::TODO),
-            b'@' => Err(ErrorType::TODO),
+            b'#' => Err(ErrorType::UnexpectedSymbol),
+            b'$' => Err(ErrorType::UnexpectedDollarSign),
+            b';' => Err(ErrorType::UnexpectedSemicolon),
+            b'@' => Err(ErrorType::UnexpectedSymbol),
             b'`' => Err(ErrorType::UnexpectedCharacter),
-            b'~' => Err(ErrorType::TODO),
+            b'~' => Err(ErrorType::UnexpectedSymbol),
 
             // Matches operative symbols.
             b'!'..=b'^' => self.take_operator(),
@@ -306,7 +306,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted.
         if self.end_of_stream() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::WeirdNumberFormat);
         }
 
         // Handles case where byte is '+' or '-'.
@@ -316,13 +316,15 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted
             if self.end_of_stream() {
-                return Err(ErrorType::TODO);
+                self.free_byte();
+
+                return Err(ErrorType::WeirdNumberFormat);
             }
         }
 
         // Errors if byte is non-digit.
         if !self.this_byte().is_digit_head() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::WeirdNumberFormat);
         }
 
         // Consumes subsequent digits.
@@ -361,7 +363,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if byte is otherwise alphabetic.
         if self.this_byte().is_alphabetic() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::WeirdNumberFormat);
         }
 
         Ok(TokenType::FloatingPointLiteral)
@@ -409,7 +411,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted.
         if self.end_of_stream() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::WeirdNumberFormat);
         }
 
         // Handles case where byte is '+'.
@@ -419,13 +421,15 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted
             if self.end_of_stream() {
-                return Err(ErrorType::TODO);
+                self.free_byte();
+
+                return Err(ErrorType::WeirdNumberFormat);
             }
         }
 
         // Errors if byte is non-digit.
         if !self.this_byte().is_digit_head() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::WeirdNumberFormat);
         }
 
         // Consumes subsequent digits.
@@ -590,7 +594,9 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::TODO);
+                self.free_byte();
+
+                return Err(ErrorType::EndlessStringBlock);
             }
 
             // Handles case where byte is '"'.
@@ -600,7 +606,7 @@ impl<'a> Lexer<'a> {
 
                 // Errors if stream is exhausted.
                 if self.end_of_stream() {
-                    return Err(ErrorType::TODO);
+                    return Err(ErrorType::EndlessStringBlock);
                 }
 
                 // Handles case where byte is '"'.
@@ -610,7 +616,7 @@ impl<'a> Lexer<'a> {
 
                     // Errors if stream is exhausted.
                     if self.end_of_stream() {
-                        return Err(ErrorType::TODO);
+                        return Err(ErrorType::EndlessStringBlock);
                     }
 
                     // Handles case where byte is '"'.
@@ -770,7 +776,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::TODO);
+                return Err(ErrorType::EndlessString);
             }
 
             // Continues if byte is '\\'.
@@ -794,7 +800,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted.
         if self.end_of_stream() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::EndlessString);
         }
 
         // Handles case where byte is '"'.
@@ -839,7 +845,11 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted or byte is not '\''.
         if self.end_of_stream() || !self.this_byte().is_single_quote() {
-            return Err(ErrorType::TODO);
+            for _ in 1..length {
+                self.free_byte();
+            }
+
+            return Err(ErrorType::MissingSingleQuote);
         }
 
         Ok(TokenType::CharacterLiteral)
@@ -1126,6 +1136,10 @@ mod tests {
         check_pass("12_000", TokenType::IntegerLiteral);
         check_pass("5e3", TokenType::IntegerLiteral);
         check_pass("235e+12", TokenType::IntegerLiteral);
+
+        check_fail("5e", ErrorType::WeirdNumberFormat);
+        check_fail("5e+", ErrorType::WeirdNumberFormat);
+        check_fail("5ef", ErrorType::WeirdNumberFormat);
     }
 
     #[test]
@@ -1160,6 +1174,15 @@ mod tests {
         check_pass("6.022e+23", TokenType::FloatingPointLiteral);
         check_pass("1.602e-19", TokenType::FloatingPointLiteral);
         check_pass("1.602_176_634e-19", TokenType::FloatingPointLiteral);
+
+        check_fail("1.", ErrorType::WeirdNumber(b"1"));
+        check_fail("1.5r", ErrorType::WeirdNumberFormat);
+        check_fail("1.5e", ErrorType::WeirdNumberFormat);
+        check_fail("1.5e+", ErrorType::WeirdNumberFormat);
+        check_fail("1.5e-", ErrorType::WeirdNumberFormat);
+        check_fail("1.5ez", ErrorType::WeirdNumberFormat);
+        check_fail("1.5e+t", ErrorType::WeirdNumberFormat);
+        check_fail("1.5e-e", ErrorType::WeirdNumberFormat);
     }
 
     #[test]
@@ -1172,6 +1195,9 @@ mod tests {
             r#""\u{1F648}\u{1F649}\u{1F64A}""#,
             TokenType::SinglelineStringLiteral,
         );
+
+        check_fail(r#"""#, ErrorType::EndlessString);
+        check_fail(r#""no closing quote"#, ErrorType::EndlessString);
     }
 
     #[test]
@@ -1182,6 +1208,17 @@ mod tests {
                can have unescaped quotes and newlines.
                """"#,
             TokenType::MultilineStringLiteral,
+        );
+
+        check_fail(r#"""""#, ErrorType::EndlessStringBlock);
+        check_fail(r#""""no closing quote"#, ErrorType::EndlessStringBlock);
+        check_fail(
+            r#""""only one closing quote""#,
+            ErrorType::EndlessStringBlock,
+        );
+        check_fail(
+            r#""""only two closing quotes"""#,
+            ErrorType::EndlessStringBlock,
         );
     }
 
@@ -1236,11 +1273,26 @@ mod tests {
     #[test]
     fn lex_multiline_comment() {
         check_pass(
-            r#"{- This is a block comment
-                  {- which can be nested -}
+            r#"{- This is a multiline comment
+                  which can span
+                  multiple lines.
+               -}"#,
+            TokenType::MultilineComment,
+        );
+        check_pass(
+            r#"{- A multiline comment
+                  {- can be nested -}
                   {- multiple times. -}
                -}"#,
             TokenType::MultilineComment,
+        );
+
+        check_fail(
+            r#"{- Delimiters must always
+                  {- be balanced when using -}
+                  {- multiline comments.
+               "#,
+            ErrorType::EndlessComment,
         );
     }
 }
