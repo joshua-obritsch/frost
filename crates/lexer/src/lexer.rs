@@ -4,22 +4,45 @@ use crate::u8::*;
 
 /// A lexer for the Frost programming language.
 pub struct Lexer<'a> {
-    pub cursor: usize,
-    pub line_number: usize,
+    /// The byte stream.
     pub text: &'a [u8],
-    pub text_start: usize,
+
+    /// A list of tokens.
     pub tokens: Vec<Token<'a>>,
+
+    /// The offset to the cursor relative to the start of the byte stream.
+    cursor: usize,
+
+    /// The number of the line in which the next token is found.
+    next_line_number: usize,
+
+    /// The offset to the start of the line in which the next token is found relative
+    /// to the start of the byte stream.
+    next_line_start: usize,
+
+    /// The number of the line in which the current token is found.
+    line_number: usize,
+
+    /// The offset to the start of the line in which the current token is found
+    /// relative to the start of the byte stream.
+    line_start: usize,
+
+    /// The offset to the start of a token relative to the start of the byte stream.
+    token_start: usize,
 }
 
 impl<'a> Lexer<'a> {
     /// Creates a new lexer.
     pub fn new(text: &'a str) -> Lexer {
         Lexer {
-            cursor: 0,
-            line_number: 1,
             text: text.as_bytes(),
-            text_start: 0,
             tokens: Vec::new(),
+            cursor: 0,
+            next_line_number: 0,
+            next_line_start: 0,
+            line_number: 0,
+            line_start: 0,
+            token_start: 0,
         }
     }
 
@@ -32,24 +55,31 @@ impl<'a> Lexer<'a> {
             }
 
             // Stores current cursor position in stream marking start of token.
-            self.text_start = self.cursor;
+            self.token_start = self.cursor;
 
             // Handles next token type in stream.
             match self.next_token_type() {
                 Ok(token_type) => {
                     // Stores current cursor position in stream marking end of token.
-                    let text_end = self.cursor;
+                    let token_end = self.cursor;
 
                     // Stores reference to token text.
-                    let lexeme = &self.text[self.text_start..text_end];
+                    let lexeme = &self.text[self.token_start..token_end];
 
                     // Adds token to vector.
                     self.tokens.push(Token {
-                        value: lexeme,
+                        line_number: self.line_number,
+                        line_offset: self.token_start - self.line_start,
+                        line_start: self.line_start,
                         type_: token_type,
+                        value: lexeme,
                     });
+
+                    // Increments line number and sets line start for next token.
+                    self.line_number = self.next_line_number;
+                    self.line_start = self.next_line_start;
                 }
-                Err(error_type) => return Err(self.take_error(error_type, self.text_start)),
+                Err(error_type) => return Err(self.take_error(error_type)),
             }
         }
 
@@ -100,56 +130,32 @@ impl<'a> Lexer<'a> {
     }
 
     /// Captures an error.
-    fn take_error(&mut self, error_type: ErrorType<'a>, start_pos: usize) -> LexicalError<'a> {
-        // Stores starting position of current line.
-        let mut line_start_pos = self.cursor;
+    fn take_error(&mut self, error_type: ErrorType<'a>) -> LexicalError<'a> {
+        // Initializes line end to current cursor position.
+        let mut line_end = self.cursor;
 
-        // Decrements starting position of current line.
-        if line_start_pos > 0 {
-            line_start_pos -= 1;
-        }
-
-        loop {
-            // Increments starting position of current line.
-            if line_start_pos == 0 {
-                if self.text[line_start_pos].is_line_feed() {
-                    line_start_pos += 1;
-                }
-
-                break;
-            }
-
-            // Increments starting position of current line.
-            if self.text[line_start_pos].is_line_feed() {
-                line_start_pos += 1;
-
-                break;
-            }
-
-            line_start_pos -= 1;
-        }
-
-        let mut line_end_pos = self.cursor;
-
+        // Consumes bytes until '\n' is found.
         loop {
             // Breaks if stream is exhausted.
-            if line_end_pos == self.text.len() {
+            if line_end == self.text.len() {
                 break;
             }
 
-            if self.text[line_end_pos].is_line_feed() {
+            // Breaks if byte is '\n'.
+            if self.text[line_end].is_line_feed() {
                 break;
             }
 
-            line_end_pos += 1;
+            // Increments line end.
+            line_end += 1;
         }
 
         LexicalError {
             error_type,
-            line_number: self.line_number,
-            line_text: &self.text[line_start_pos..line_end_pos],
-            token_start: start_pos - line_start_pos,
-            token_end: self.cursor - line_start_pos,
+            line_number: self.line_number + 1,
+            line_text: &self.text[self.line_start..line_end],
+            token_start: self.token_start - self.line_start,
+            token_end: self.cursor - self.line_start,
         }
     }
 
@@ -336,7 +342,7 @@ impl<'a> Lexer<'a> {
             self.free_byte();
 
             return Err(ErrorType::WeirdNumber(
-                &self.text[self.text_start..self.cursor],
+                &self.text[self.token_start..self.cursor],
             ));
         }
 
@@ -918,9 +924,14 @@ impl<'a> Lexer<'a> {
 
     /// Consumes whitespace.
     fn take_whitespace(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        // Increments line number if byte is '\n'.
+        // Consumes line if byte is '\n'.
         if self.this_byte().is_line_feed() {
-            self.line_number += 1;
+            self.take_line();
+
+            // Ejects if stream is exhausted.
+            if self.end_of_stream() {
+                return Ok(TokenType::Whitespace);
+            }
         }
 
         loop {
@@ -932,9 +943,9 @@ impl<'a> Lexer<'a> {
                 break;
             }
 
-            // Increments line number if byte is '\n'.
+            // Consumes line if byte is '\n'.
             if self.this_byte().is_line_feed() {
-                self.line_number += 1;
+                self.take_line();
             }
         }
 
@@ -957,6 +968,12 @@ impl<'a> Lexer<'a> {
     #[inline(always)]
     fn take_byte(&mut self) {
         self.cursor += 1;
+    }
+
+    /// Consumes line.
+    fn take_line(&mut self) {
+        self.next_line_number += 1;
+        self.next_line_start = self.cursor + 1;
     }
 
     /// Consumes bytes until the given condition is met.
@@ -1208,7 +1225,7 @@ mod tests {
     #[test]
     fn lex_whitespace() {
         check_pass("   ", TokenType::Whitespace);
-        check_pass("  \n ", TokenType::Whitespace);
+        check_pass("  \n", TokenType::Whitespace);
     }
 
     #[test]

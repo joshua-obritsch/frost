@@ -2,7 +2,19 @@
 /// characters) and a `type_` (a lexically unambiguous variant).
 #[derive(Debug, PartialEq)]
 pub struct Token<'a> {
+    /// The number of the line in which the token is found.
+    pub line_number: usize,
+
+    /// The offset of the token relative to the start of the line.
+    pub line_offset: usize,
+
+    /// The offset of the start of the line relative to the start of the stream.
+    pub line_start: usize,
+
+    /// The type of token.
     pub type_: TokenType,
+
+    /// The textual value of the token.
     pub value: &'a [u8],
 }
 
