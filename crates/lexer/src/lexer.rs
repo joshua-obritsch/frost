@@ -300,7 +300,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if byte is otherwise alphabetic.
         if self.this_byte().is_alphabetic() {
-            return Err(ErrorType::TODO);
+            return Err(ErrorType::InvalidInteger);
         }
 
         Ok(TokenType::IntegerLiteral)
@@ -315,7 +315,7 @@ impl<'a> Lexer<'a> {
         if self.end_of_stream() || !self.this_byte().is_binary_head() {
             self.free_byte();
 
-            return Err(ErrorType::InvalidBinaryLiteral);
+            return Err(ErrorType::InvalidBinary);
         }
 
         loop {
@@ -334,7 +334,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if byte is otherwise alphanumeric.
             if self.this_byte().is_alphanumeric() {
-                return Err(ErrorType::InvalidBinaryLiteral);
+                return Err(ErrorType::InvalidBinary);
             }
 
             break;
@@ -352,7 +352,7 @@ impl<'a> Lexer<'a> {
         if self.end_of_stream() || !self.this_byte().is_octal_head() {
             self.free_byte();
 
-            return Err(ErrorType::InvalidOctalLiteral);
+            return Err(ErrorType::InvalidOctal);
         }
 
         loop {
@@ -371,7 +371,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if byte is otherwise alphanumeric.
             if self.this_byte().is_alphanumeric() {
-                return Err(ErrorType::InvalidOctalLiteral);
+                return Err(ErrorType::InvalidOctal);
             }
 
             break;
@@ -389,7 +389,7 @@ impl<'a> Lexer<'a> {
         if self.end_of_stream() || !self.this_byte().is_hexadecimal_head() {
             self.free_byte();
 
-            return Err(ErrorType::InvalidHexadecimalLiteral);
+            return Err(ErrorType::InvalidHexadecimal);
         }
 
         loop {
@@ -408,7 +408,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if byte is otherwise alphanumeric.
             if self.this_byte().is_alphanumeric() {
-                return Err(ErrorType::InvalidHexadecimalLiteral);
+                return Err(ErrorType::InvalidHexadecimal);
             }
 
             break;
@@ -424,7 +424,9 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted.
         if self.end_of_stream() {
-            return Err(ErrorType::WeirdNumberFormat);
+            self.free_byte();
+
+            return Err(ErrorType::InvalidInteger);
         }
 
         // Handles case where byte is '+'.
@@ -436,13 +438,13 @@ impl<'a> Lexer<'a> {
             if self.end_of_stream() {
                 self.free_byte();
 
-                return Err(ErrorType::WeirdNumberFormat);
+                return Err(ErrorType::InvalidInteger);
             }
         }
 
         // Errors if byte is non-digit.
         if !self.this_byte().is_digit_head() {
-            return Err(ErrorType::WeirdNumberFormat);
+            return Err(ErrorType::InvalidInteger);
         }
 
         // Consumes subsequent digits.
@@ -461,9 +463,7 @@ impl<'a> Lexer<'a> {
             // Releases '.'.
             self.free_byte();
 
-            return Err(ErrorType::WeirdNumber(
-                &self.text[self.token_start..self.cursor],
-            ));
+            return Err(ErrorType::InvalidFloat);
         }
 
         // Consumes subsequent digits.
@@ -481,7 +481,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if byte is otherwise alphabetic.
         if self.this_byte().is_alphabetic() {
-            return Err(ErrorType::WeirdNumberFormat);
+            return Err(ErrorType::InvalidFloat);
         }
 
         Ok(TokenType::FloatingPointLiteral)
@@ -494,7 +494,9 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted.
         if self.end_of_stream() {
-            return Err(ErrorType::WeirdNumberFormat);
+            self.free_byte();
+
+            return Err(ErrorType::InvalidFloat);
         }
 
         // Handles case where byte is '+' or '-'.
@@ -506,13 +508,13 @@ impl<'a> Lexer<'a> {
             if self.end_of_stream() {
                 self.free_byte();
 
-                return Err(ErrorType::WeirdNumberFormat);
+                return Err(ErrorType::InvalidFloat);
             }
         }
 
         // Errors if byte is non-digit.
         if !self.this_byte().is_digit_head() {
-            return Err(ErrorType::WeirdNumberFormat);
+            return Err(ErrorType::InvalidFloat);
         }
 
         // Consumes subsequent digits.
@@ -1102,8 +1104,8 @@ mod tests {
         check_pass("0B11110000", TokenType::BinaryLiteral);
         check_pass("0B0000_1111", TokenType::BinaryLiteral);
 
-        check_fail("0b", ErrorType::InvalidBinaryLiteral);
-        check_fail("0b0101f", ErrorType::InvalidBinaryLiteral);
+        check_fail("0b", ErrorType::InvalidBinary);
+        check_fail("0b0101f", ErrorType::InvalidBinary);
     }
 
     #[test]
@@ -1113,8 +1115,8 @@ mod tests {
         check_pass("0o123", TokenType::OctalLiteral);
         check_pass("0O654_321", TokenType::OctalLiteral);
 
-        check_fail("0o", ErrorType::InvalidOctalLiteral);
-        check_fail("0o123h", ErrorType::InvalidOctalLiteral);
+        check_fail("0o", ErrorType::InvalidOctal);
+        check_fail("0o123h", ErrorType::InvalidOctal);
     }
 
     #[test]
@@ -1124,8 +1126,8 @@ mod tests {
         check_pass("0XFF12", TokenType::HexadecimalLiteral);
         check_pass("0XA5_2E", TokenType::HexadecimalLiteral);
 
-        check_fail("0x", ErrorType::InvalidHexadecimalLiteral);
-        check_fail("0xc37ej", ErrorType::InvalidHexadecimalLiteral);
+        check_fail("0x", ErrorType::InvalidHexadecimal);
+        check_fail("0xc37ej", ErrorType::InvalidHexadecimal);
     }
 
     #[test]
@@ -1137,9 +1139,9 @@ mod tests {
         check_pass("5e3", TokenType::IntegerLiteral);
         check_pass("235e+12", TokenType::IntegerLiteral);
 
-        check_fail("5e", ErrorType::WeirdNumberFormat);
-        check_fail("5e+", ErrorType::WeirdNumberFormat);
-        check_fail("5ef", ErrorType::WeirdNumberFormat);
+        check_fail("5e", ErrorType::InvalidInteger);
+        check_fail("5e+", ErrorType::InvalidInteger);
+        check_fail("5ef", ErrorType::InvalidInteger);
     }
 
     #[test]
@@ -1151,14 +1153,14 @@ mod tests {
         check_pass("1.602e-19", TokenType::FloatingPointLiteral);
         check_pass("1.602_176_634e-19", TokenType::FloatingPointLiteral);
 
-        check_fail("1.", ErrorType::WeirdNumber(b"1"));
-        check_fail("1.5r", ErrorType::WeirdNumberFormat);
-        check_fail("1.5e", ErrorType::WeirdNumberFormat);
-        check_fail("1.5e+", ErrorType::WeirdNumberFormat);
-        check_fail("1.5e-", ErrorType::WeirdNumberFormat);
-        check_fail("1.5ez", ErrorType::WeirdNumberFormat);
-        check_fail("1.5e+t", ErrorType::WeirdNumberFormat);
-        check_fail("1.5e-e", ErrorType::WeirdNumberFormat);
+        check_fail("1.", ErrorType::InvalidFloat);
+        check_fail("1.5r", ErrorType::InvalidFloat);
+        check_fail("1.5e", ErrorType::InvalidFloat);
+        check_fail("1.5e+", ErrorType::InvalidFloat);
+        check_fail("1.5e-", ErrorType::InvalidFloat);
+        check_fail("1.5ez", ErrorType::InvalidFloat);
+        check_fail("1.5e+t", ErrorType::InvalidFloat);
+        check_fail("1.5e-e", ErrorType::InvalidFloat);
     }
 
     /**  |> Character Literals ******************************************************/

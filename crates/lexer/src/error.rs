@@ -79,15 +79,17 @@ impl Error {
     fn from_type(error_type: &ErrorType) -> Error {
         match error_type {
             /* Invalid Numbers **************************************************************/
-            ErrorType::InvalidBinaryLiteral => Error {
-                header: "INVALID BINARY LITERAL",
+            ErrorType::InvalidBinary => Error {
+                header: "INVALID BINARY",
                 problem: indoc! {r#"
                     An invalid binary literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
                     The prefix "0b" or "0B" starts a binary literal. This must be followed by a
-                    sequence of binary digits (0-1) optionally separated by underscores (_). Here
-                    are some examples of valid binary literals:
+                    binary digit (0-1) and then an optional sequence of binary digits (0-1) and
+                    underscores (_).
+
+                    Here are some examples of valid binary literals:
 
                         - 0b10101010
                         - 0B00001111
@@ -96,15 +98,17 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Token,
             },
-            ErrorType::InvalidOctalLiteral => Error {
-                header: "INVALID OCTAL LITERAL",
+            ErrorType::InvalidOctal => Error {
+                header: "INVALID OCTAL",
                 problem: indoc! {r#"
                     An invalid octal literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    The prefix "0o" or "0O" starts an octal literal. This must be followed by a
-                    sequence of octal digits (0-7) optionally separated by underscores (_). Here
-                    are some examples of valid octal literals:
+                    The prefix "0o" or "0O" starts an octal literal. This must be followed by an
+                    octal digit (0-7) and then an optional sequence of octal digits (0-7) and
+                    underscores (_).
+
+                    Here are some examples of valid octal literals:
 
                         - 0o012345
                         - 0O765432
@@ -113,20 +117,64 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Token,
             },
-            ErrorType::InvalidHexadecimalLiteral => Error {
-                header: "INVALID HEXADECIMAL LITERAL",
+            ErrorType::InvalidHexadecimal => Error {
+                header: "INVALID HEXADECIMAL",
                 problem: indoc! {r#"
                     An invalid hexadecimal literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
                     The prefix "0x" or "0X" starts a hexadecimal literal. This must be followed by a
-                    sequence of hexadecimal digits (0-9a-fA-F) optionally separated by underscores
-                    (_). Here are some examples of valid hexadecimal literals:
+                    hexadecimal digit (0-9a-fA-F) and then an optional sequence of hexadecimal
+                    digits (0-9a-fA-F) and underscores (_).
+
+                    Here are some examples of valid hexadecimal literals:
 
                         - 0xcf73
                         - 0X874b5ea6
                         - 0x62_c4
                         - 0X286d_173f
+                "#},
+                underline_type: UnderlineType::Token,
+            },
+            ErrorType::InvalidInteger => Error {
+                header: "INVALID INTEGER",
+                problem: indoc! {r#"
+                    An invalid integer literal was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    A valid integer literal must start with a digit (0-9) and may be followed by a
+                    sequence of digits (0-9) optionally separated by underscores (_).
+
+                    In addition, an optional suffix for scientific notation may be used by appending
+                    an 'e' or 'E', followed by an optional '+', followed by one or more digits
+                    (0-9). Here are some examples of valid integer literals:
+
+                        - 42
+                        - 19_000
+                        - 87e4
+                        - 32E+7
+                "#},
+                underline_type: UnderlineType::Token,
+            },
+            ErrorType::InvalidFloat => Error {
+                header: "INVALID FLOAT",
+                problem: indoc! {r#"
+                    An invalid floating-point literal was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    A valid floating-point literal must start with a digit (0-9), followed by an
+                    optional sequence of digits (0-9) and underscores (_), followed by a mandatory
+                    '.', followed by a mandatory digit (0-9), followed by an optional sequence of
+                    digits (0-9) and underscores (_).
+
+                    In addition, an optional suffix for scientific notation may be used by appending
+                    an 'e' or 'E', followed by an optional '+' or '-', followed by one or more
+                    digits (0-9). Here are some examples of valid floating-point literals:
+
+                        - 3.14
+                        - 16.72_043
+                        - 11.73e5
+                        - 1.973_482E-5
                 "#},
                 underline_type: UnderlineType::Token,
             },
@@ -406,13 +454,19 @@ pub enum ErrorType<'a> {
     /** ||> Invalid Numbers *********************************************************/
 
     /// Indicates the use of an invalid binary literal.
-    InvalidBinaryLiteral,
+    InvalidBinary,
 
     /// Indicates the use of an invalid octal literal.
-    InvalidOctalLiteral,
+    InvalidOctal,
 
     /// Indicates the use of an invalid hexadecimal literal.
-    InvalidHexadecimalLiteral,
+    InvalidHexadecimal,
+
+    /// Indicates the use of an invalid integer literal.
+    InvalidInteger,
+
+    /// Indicates the use of an invalid floating-point literal.
+    InvalidFloat,
 
     /** ||> Invalid Characters ******************************************************/
 
