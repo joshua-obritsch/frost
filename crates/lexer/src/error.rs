@@ -78,6 +78,58 @@ impl Error {
     /// Generates an error from an error type.
     fn from_type(error_type: &ErrorType) -> Error {
         match error_type {
+            /* Invalid Numbers **************************************************************/
+            ErrorType::InvalidBinaryLiteral => Error {
+                header: "INVALID BINARY LITERAL",
+                problem: indoc! {r#"
+                    An invalid binary literal was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    The prefix "0b" or "0B" starts a binary literal. This must be followed by a
+                    sequence of binary digits (0-1) optionally separated by underscores (_). Here
+                    are some examples of valid binary literals:
+
+                        - 0b10101010
+                        - 0B00001111
+                        - 0b0101_0101
+                        - 0B1111_0000
+                "#},
+                underline_type: UnderlineType::Token,
+            },
+            ErrorType::InvalidOctalLiteral => Error {
+                header: "INVALID OCTAL LITERAL",
+                problem: indoc! {r#"
+                    An invalid octal literal was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    The prefix "0o" or "0O" starts an octal literal. This must be followed by a
+                    sequence of octal digits (0-7) optionally separated by underscores (_). Here
+                    are some examples of valid octal literals:
+
+                        - 0o012345
+                        - 0O765432
+                        - 0o012_345
+                        - 0O765_432
+                "#},
+                underline_type: UnderlineType::Token,
+            },
+            ErrorType::InvalidHexadecimalLiteral => Error {
+                header: "INVALID HEXADECIMAL LITERAL",
+                problem: indoc! {r#"
+                    An invalid hexadecimal literal was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    The prefix "0x" or "0X" starts a hexadecimal literal. This must be followed by a
+                    sequence of hexadecimal digits (0-9a-fA-F) optionally separated by underscores
+                    (_). Here are some examples of valid hexadecimal literals:
+
+                        - 0xcf73
+                        - 0X874b5ea6
+                        - 0x62_c4
+                        - 0X286d_173f
+                "#},
+                underline_type: UnderlineType::Token,
+            },
             /* Invalid Characters ***********************************************************/
             ErrorType::InvalidNumberSign => Error {
                 header: "INVALID CHARACTER",
@@ -162,6 +214,16 @@ impl Error {
                 "#},
                 suggestion: indoc! {r#"
                     Try removing the tilde as it is not syntactically valid in Frost.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::InvalidCharacter => Error {
+                header: "INVALID CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing the character as it is not syntactically valid in Frost.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -341,25 +403,39 @@ enum UnderlineType {
 /// Represents an error type.
 #[derive(Debug, PartialEq)]
 pub enum ErrorType<'a> {
+    /** ||> Invalid Numbers *********************************************************/
+
+    /// Indicates the use of an invalid binary literal.
+    InvalidBinaryLiteral,
+
+    /// Indicates the use of an invalid octal literal.
+    InvalidOctalLiteral,
+
+    /// Indicates the use of an invalid hexadecimal literal.
+    InvalidHexadecimalLiteral,
+
     /** ||> Invalid Characters ******************************************************/
 
-    /// Indicates that the number sign '#' was used.
+    /// Indicates the use of the number sign '#'.
     InvalidNumberSign,
 
-    /// Indicates that the dollar sign '$' was used.
+    /// Indicates the use of the dollar sign '$'.
     InvalidDollarSign,
 
-    /// Indicates that the semicolon ';' was used.
+    /// Indicates the use of the semicolon ';'.
     InvalidSemicolon,
 
-    /// Indicates that the at sign '@' was used.
+    /// Indicates the use of the at sign '@'.
     InvalidAtSign,
 
-    /// Indicates that the backtick '`' was used.
+    /// Indicates the use of the backtick '`'.
     InvalidBacktick,
 
-    /// Indicates that the tilde '~' was used.
+    /// Indicates the use of the tilde '~'.
     InvalidTilde,
+
+    /// Indicates the use of an invalid character.
+    InvalidCharacter,
     BadUnicodeEscape,
     EndlessComment,
     EndlessString,
