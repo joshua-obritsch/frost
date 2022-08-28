@@ -78,6 +78,93 @@ impl Error {
     /// Generates an error from an error type.
     fn from_type(error_type: &ErrorType) -> Error {
         match error_type {
+            /* Invalid Characters ***********************************************************/
+            ErrorType::InvalidNumberSign => Error {
+                header: "INVALID CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing the number sign as it is not syntactically valid in Frost.
+
+                    A variety of other languages such as Python and Ruby use it to start a comment.
+                    You can do this in Frost with the following syntax:
+
+                        -- This is a single-line comment.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::InvalidDollarSign => Error {
+                header: "INVALID CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing the dollar sign as it is not syntactically valid in Frost.
+
+                    A variety of other languages such as PHP and JavaScript use it in variable
+                    names. A valid variable name in Frost, however, must begin with a lowercase
+                    letter (a-z) and may optionally be followed by the following characters:
+
+                        - Uppercase letters (A-Z)
+                        - Lowercase letters (a-z)
+                        - Digits (0-9)
+                        - Underscores (_)
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::InvalidSemicolon => Error {
+                header: "INVALID CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing the semicolon as it is not syntactically valid in Frost.
+
+                    Many imperative and object-oriented languages such as C and Java use semicolons
+                    to terminate a statement. Due to the way in which effects are managed in Frost,
+                    there is no need for semicolons.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::InvalidAtSign => Error {
+                header: "INVALID CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing the at sign as it is not syntactically valid in Frost.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::InvalidBacktick => Error {
+                header: "INVALID CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing the backtick as it is not syntactically valid in Frost.
+
+                    Some languages such as JavaScript use the backtick for multiline strings. You
+                    can do this in Frost with the following syntax:
+
+                        """
+                        A multiline string must be delimited by triple double quotes
+                        and can span multiple lines.
+                        """
+                "#},
+                underline_type: UnderlineType::Character,
+            },
+            ErrorType::InvalidTilde => Error {
+                header: "INVALID CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try removing the tilde as it is not syntactically valid in Frost.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
             ErrorType::BadUnicodeEscape => Error {
                 header: "BAD UNICODE ESCAPE",
                 problem: indoc! {r#"
@@ -206,67 +293,6 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Fixed(2, 1),
             },
-            ErrorType::UnexpectedCharacter => Error {
-                header: "UNEXPECTED CHARACTER",
-                problem: indoc! {r#"
-                    I got stuck on this character:
-                "#},
-                suggestion: indoc! {r#"
-                    It it not used for anything in Frost syntax. It is used for multiline strings in
-                    some languages though, so if you want a string that spans multiple lines, you
-                    can use Frost's multiline string syntax like this:
-
-                        """
-                        # Multiline Strings
-
-                        - start with triple double quotes
-                        - write whatever you want
-                        - no need to escape newlines or double quotes
-                        - end with triple double quotes
-                        """
-
-                    Otherwise I do not know what is going on! Try removing the character?
-                "#},
-                underline_type: UnderlineType::Character,
-            },
-            ErrorType::UnexpectedDollarSign => Error {
-                header: "UNEXPECTED SYMBOL",
-                problem: indoc! {r#"
-                    I got stuck on this dollar sign:
-                "#},
-                suggestion: indoc! {r#"
-                    It is not used for anything in Frost syntax. Are you coming from a language where
-                    dollar signs can be used in variable names? If so, try a name that (1) starts
-                    with a letter an (2) only contains letters, numbers, and underscores.
-                "#},
-                underline_type: UnderlineType::Character,
-            },
-            ErrorType::UnexpectedSemicolon => Error {
-                header: "UNEXPECTED SEMICOLON",
-                problem: indoc! {r#"
-                    I got stuck on this semicolon:
-                "#},
-                suggestion: indoc! {r#"
-                    Try removing it?
-
-                    Note: Some languages require semicolons at the end of each statement. These are
-                    often called C-line languages, and they usually share a lot of language design
-                    choices. (E.g. side-effects, for loops, etc.) Frost manages effects with commands
-                    and subscriptions instead, so there is no special syntax for "statements" and
-                    therefore no need to use semicolons to separate them.
-                "#},
-                underline_type: UnderlineType::Character,
-            },
-            ErrorType::UnexpectedSymbol => Error {
-                header: "UNEXPECTED SYMBOL",
-                problem: indoc! {r#"
-                    I got stuck on this symbol:
-                "#},
-                suggestion: indoc! {r#"
-                    It is not used for anything in Frost syntax. Try removing it?
-                "#},
-                underline_type: UnderlineType::Character,
-            },
             ErrorType::WeirdNumber(_) => Error {
                 header: "WEIRD NUMBER",
                 problem: indoc! {r#"
@@ -315,6 +341,25 @@ enum UnderlineType {
 /// Represents an error type.
 #[derive(Debug, PartialEq)]
 pub enum ErrorType<'a> {
+    /** ||> Invalid Characters ******************************************************/
+
+    /// Indicates that the number sign '#' was used.
+    InvalidNumberSign,
+
+    /// Indicates that the dollar sign '$' was used.
+    InvalidDollarSign,
+
+    /// Indicates that the semicolon ';' was used.
+    InvalidSemicolon,
+
+    /// Indicates that the at sign '@' was used.
+    InvalidAtSign,
+
+    /// Indicates that the backtick '`' was used.
+    InvalidBacktick,
+
+    /// Indicates that the tilde '~' was used.
+    InvalidTilde,
     BadUnicodeEscape,
     EndlessComment,
     EndlessString,
@@ -322,10 +367,6 @@ pub enum ErrorType<'a> {
     MissingSingleQuote,
     NeedsDoubleQuotes,
     UnknownEscape,
-    UnexpectedCharacter,
-    UnexpectedDollarSign,
-    UnexpectedSemicolon,
-    UnexpectedSymbol,
     WeirdNumber(&'a [u8]),
     WeirdNumberFormat,
     TODO,

@@ -113,13 +113,13 @@ impl<'a> Lexer<'a> {
             b'_' => Ok(TokenType::Underscore),
             b'}' => Ok(TokenType::RightBrace),
 
-            // Matches unused characters.
-            b'#' => Err(ErrorType::UnexpectedSymbol),
-            b'$' => Err(ErrorType::UnexpectedDollarSign),
-            b';' => Err(ErrorType::UnexpectedSemicolon),
-            b'@' => Err(ErrorType::UnexpectedSymbol),
-            b'`' => Err(ErrorType::UnexpectedCharacter),
-            b'~' => Err(ErrorType::UnexpectedSymbol),
+            // Matches invalid characters.
+            b'#' => Err(ErrorType::InvalidNumberSign),
+            b'$' => Err(ErrorType::InvalidDollarSign),
+            b';' => Err(ErrorType::InvalidSemicolon),
+            b'@' => Err(ErrorType::InvalidAtSign),
+            b'`' => Err(ErrorType::InvalidBacktick),
+            b'~' => Err(ErrorType::InvalidTilde),
 
             // Matches operative symbols.
             b'!'..=b'^' => self.take_operator(),
@@ -1064,6 +1064,16 @@ mod tests {
         check_pass(")", TokenType::RightParenthesis);
         check_pass("_", TokenType::Underscore);
         check_pass("|", TokenType::VerticalBar);
+    }
+
+    #[test]
+    fn lex_invalid_characters() {
+        check_fail("#", ErrorType::InvalidNumberSign);
+        check_fail("$", ErrorType::InvalidDollarSign);
+        check_fail(";", ErrorType::InvalidSemicolon);
+        check_fail("@", ErrorType::InvalidAtSign);
+        check_fail("`", ErrorType::InvalidBacktick);
+        check_fail("~", ErrorType::InvalidTilde);
     }
 
     #[test]
