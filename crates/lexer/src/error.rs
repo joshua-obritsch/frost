@@ -5,6 +5,7 @@ use std::str;
 
 /// Represents a lexical error.
 pub struct LexicalError<'a> {
+    /// The type of error.
     pub error_type: ErrorType<'a>,
     pub line_number: usize,
     pub line_text: &'a [u8],
