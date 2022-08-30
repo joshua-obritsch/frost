@@ -276,6 +276,17 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
+            /* Invalid Character Literals ***************************************************/
+            ErrorType::MissingSingleQuote => Error {
+                header: "MISSING SINGLE QUOTE",
+                problem: indoc! {r#"
+                    An invalid character literal was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try adding a closing single quote to signify the end of the character literal.
+                "#},
+                underline_type: UnderlineType::Character,
+            },
             ErrorType::BadUnicodeEscape => Error {
                 header: "BAD UNICODE ESCAPE",
                 problem: indoc! {r#"
@@ -351,17 +362,6 @@ impl Error {
                         """
                 "#},
                 underline_type: UnderlineType::Fixed(3, 0),
-            },
-            ErrorType::MissingSingleQuote => Error {
-                header: "MISSING SINGLE QUOTE",
-                problem: indoc! {r#"
-                    I thought I was parsing a character, but I got to the end of the line without
-                    seeing the closing single quote:
-                "#},
-                suggestion: indoc! {r#"
-                    Add a closing single quote here!
-                "#},
-                underline_type: UnderlineType::Character,
             },
             ErrorType::NeedsDoubleQuotes => Error {
                 header: "NEEDS DOUBLE QUOTES",
