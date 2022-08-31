@@ -7,6 +7,8 @@ use std::str;
 pub struct LexicalError<'a> {
     /// The type of error.
     pub error_type: ErrorType<'a>,
+
+    /// The line number.
     pub line_number: usize,
     pub line_text: &'a [u8],
     pub token_start: usize,
