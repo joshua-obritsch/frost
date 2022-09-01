@@ -10,6 +10,8 @@ pub struct LexicalError<'a> {
 
     /// The line number.
     pub line_number: usize,
+
+    /// The line text.
     pub line_text: &'a [u8],
     pub token_start: usize,
     pub token_end: usize,
