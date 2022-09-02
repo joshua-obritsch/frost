@@ -97,6 +97,7 @@ impl<'a> Lexer<'a> {
     fn next_token_type(&mut self) -> Result<TokenType, ErrorType<'a>> {
         match self.this_byte() {
             // Matches complex expressions.
+            10 => self.take_line_feed(),
             9..=13 | 32 => self.take_whitespace(),
             b'a'..=b'z' => self.take_lowercase_identifier(),
             b'A'..=b'Z' => self.take_uppercase_identifier(),
@@ -174,16 +175,6 @@ impl<'a> Lexer<'a> {
 
     /// Consumes whitespace.
     fn take_whitespace(&mut self) -> Result<TokenType, ErrorType<'a>> {
-        // Consumes line if byte is '\n'.
-        if self.this_byte().is_line_feed() {
-            self.take_line();
-
-            // Ejects if stream is exhausted.
-            if self.end_of_stream() {
-                return Ok(TokenType::Whitespace);
-            }
-        }
-
         loop {
             // Consumes whitespace.
             self.take_byte();
@@ -192,14 +183,23 @@ impl<'a> Lexer<'a> {
             if self.end_of_stream() || !self.this_byte().is_whitespace() {
                 break;
             }
-
-            // Consumes line if byte is '\n'.
-            if self.this_byte().is_line_feed() {
-                self.take_line();
-            }
         }
 
         Ok(TokenType::Whitespace)
+    }
+
+    /// Consumes a line feed.
+    fn take_line_feed(&mut self) -> Result<TokenType, ErrorType<'a>> {
+        // Consumes line feed.
+        self.take_byte();
+
+        // Increments line number.
+        self.next_line_number += 1;
+
+        // Sets line start to cursor position.
+        self.next_line_start = self.cursor;
+
+        Ok(TokenType::LineFeed)
     }
 
     /**  |> Identifiers *************************************************************/
@@ -610,7 +610,7 @@ impl<'a> Lexer<'a> {
         for _ in 1..length {
             // Errors if stream is exhausted or invalid byte is found.
             if self.end_of_stream() || !self.this_byte().is_trailing_byte() {
-                return Err(ErrorType::TODO);
+                return Err(ErrorType::InvalidCharacter);
             }
 
             // Consumes trailing byte.
@@ -1054,14 +1054,6 @@ impl<'a> Lexer<'a> {
 
         self
     }
-
-    /**  |> Line Consumption ********************************************************/
-
-    /// Consumes line.
-    fn take_line(&mut self) {
-        self.next_line_number += 1;
-        self.next_line_start = self.cursor + 1;
-    }
 }
 
 #[cfg(test)]
@@ -1075,7 +1067,7 @@ mod tests {
     #[test]
     fn lex_whitespace() {
         check_pass("   ", TokenType::Whitespace);
-        check_pass("  \n ", TokenType::Whitespace);
+        check_pass("\n", TokenType::LineFeed);
     }
 
     /**  |> Identifiers *************************************************************/
@@ -1105,7 +1097,7 @@ mod tests {
         check_pass("0B0000_1111", TokenType::BinaryLiteral);
 
         check_fail("0b", ErrorType::InvalidBinary);
-        check_fail("0b0101f", ErrorType::InvalidBinary);
+        check_fail("0B0101f", ErrorType::InvalidBinary);
     }
 
     #[test]

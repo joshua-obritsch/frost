@@ -5,13 +5,8 @@ use std::str;
 
 /// Represents a lexical error.
 pub struct LexicalError<'a> {
-    /// The type of error.
     pub error_type: ErrorType<'a>,
-
-    /// The line number.
     pub line_number: usize,
-
-    /// The line text.
     pub line_text: &'a [u8],
     pub token_start: usize,
     pub token_end: usize,
@@ -435,12 +430,6 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::TODO => Error {
-                header: "TODO",
-                problem: "TODO",
-                suggestion: "TODO",
-                underline_type: UnderlineType::Character,
-            },
         }
     }
 }
@@ -504,5 +493,4 @@ pub enum ErrorType<'a> {
     UnknownEscape,
     WeirdNumber(&'a [u8]),
     WeirdNumberFormat,
-    TODO,
 }

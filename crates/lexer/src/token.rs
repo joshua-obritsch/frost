@@ -452,4 +452,11 @@ pub enum TokenType {
     ///
     /// - [\x09-\x0D\x20]*
     Whitespace,
+
+    /// # Line Feed
+    ///
+    /// Defined by the following regular expression:
+    ///
+    /// - [\x0A]
+    LineFeed,
 }
