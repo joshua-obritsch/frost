@@ -5,7 +5,7 @@ use std::str;
 
 /// Represents a lexical error.
 pub struct LexicalError<'a> {
-    pub error_type: ErrorType<'a>,
+    pub error_type: ErrorType,
     pub line_number: usize,
     pub line_text: &'a [u8],
     pub token_start: usize,
@@ -44,16 +44,7 @@ impl<'a> fmt::Display for LexicalError<'a> {
             (0..repeat).map(|_| "^").collect::<String>(),
         )?;
 
-        match self.error_type {
-            ErrorType::WeirdNumber(token) => {
-                write!(
-                    f,
-                    "{}",
-                    str::replace(error.suggestion, "{}", token.to_string()),
-                )?;
-            }
-            _ => write!(f, "{}", error.suggestion)?,
-        }
+        write!(f, "{}", error.suggestion)?;
 
         Ok(())
     }
@@ -85,9 +76,9 @@ impl Error {
                     An invalid binary literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    The prefix "0b" or "0B" starts a binary literal. This must be followed by a
-                    binary digit (0-1) and then an optional sequence of binary digits (0-1) and
-                    underscores (_).
+                    A binary literal must match the following regular expression:
+
+                        - 0[Bb][01][01_]*
 
                     Here are some examples of valid binary literals:
 
@@ -104,9 +95,9 @@ impl Error {
                     An invalid octal literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    The prefix "0o" or "0O" starts an octal literal. This must be followed by an
-                    octal digit (0-7) and then an optional sequence of octal digits (0-7) and
-                    underscores (_).
+                    An octal literal must match the following regular expression:
+
+                        - 0[Oo][0-7][0-7_]*
 
                     Here are some examples of valid octal literals:
 
@@ -123,9 +114,9 @@ impl Error {
                     An invalid hexadecimal literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    The prefix "0x" or "0X" starts a hexadecimal literal. This must be followed by a
-                    hexadecimal digit (0-9a-fA-F) and then an optional sequence of hexadecimal
-                    digits (0-9a-fA-F) and underscores (_).
+                    A hexadecimal literal must match the following regular expression:
+
+                        - 0[Xx][0-9A-Fa-f][0-9A-Fa-f_]*
 
                     Here are some examples of valid hexadecimal literals:
 
@@ -142,12 +133,11 @@ impl Error {
                     An invalid integer literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    A valid integer literal must start with a digit (0-9) and may be followed by a
-                    sequence of digits (0-9) optionally separated by underscores (_).
+                    An integer literal must match the following regular expression:
 
-                    In addition, an optional suffix for scientific notation may be used by appending
-                    an 'e' or 'E', followed by an optional '+', followed by one or more digits
-                    (0-9). Here are some examples of valid integer literals:
+                        - [0-9][0-9_]*([Ee]\+?[0-9]+)?
+
+                    Here are some examples of valid integer literals:
 
                         - 42
                         - 19_000
@@ -162,14 +152,11 @@ impl Error {
                     An invalid floating-point literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    A valid floating-point literal must start with a digit (0-9), followed by an
-                    optional sequence of digits (0-9) and underscores (_), followed by a mandatory
-                    '.', followed by a mandatory digit (0-9), followed by an optional sequence of
-                    digits (0-9) and underscores (_).
+                    A floating-point literal must match the following regular expression:
 
-                    In addition, an optional suffix for scientific notation may be used by appending
-                    an 'e' or 'E', followed by an optional '+' or '-', followed by one or more
-                    digits (0-9). Here are some examples of valid floating-point literals:
+                        - [0-9][0-9_]*\.[0-9][0-9_]*([Ee][+\-]?[0-9]+)?
+
+                    Here are some examples of valid floating-point literals:
 
                         - 3.14
                         - 16.72_043
@@ -186,11 +173,6 @@ impl Error {
                 "#},
                 suggestion: indoc! {r#"
                     Try removing the number sign as it is not syntactically valid in Frost.
-
-                    A variety of other languages such as Python and Ruby use it to start a comment.
-                    You can do this in Frost with the following syntax:
-
-                        -- This is a single-line comment.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -201,15 +183,6 @@ impl Error {
                 "#},
                 suggestion: indoc! {r#"
                     Try removing the dollar sign as it is not syntactically valid in Frost.
-
-                    A variety of other languages such as PHP and JavaScript use it in variable
-                    names. A valid variable name in Frost, however, must begin with a lowercase
-                    letter (a-z) and may optionally be followed by the following characters:
-
-                        - Uppercase letters (A-Z)
-                        - Lowercase letters (a-z)
-                        - Digits (0-9)
-                        - Underscores (_)
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -220,10 +193,6 @@ impl Error {
                 "#},
                 suggestion: indoc! {r#"
                     Try removing the semicolon as it is not syntactically valid in Frost.
-
-                    Many imperative and object-oriented languages such as C and Java use semicolons
-                    to terminate a statement. Due to the way in which effects are managed in Frost,
-                    there is no need for semicolons.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -244,14 +213,6 @@ impl Error {
                 "#},
                 suggestion: indoc! {r#"
                     Try removing the backtick as it is not syntactically valid in Frost.
-
-                    Some languages such as JavaScript use the backtick for multiline strings. You
-                    can do this in Frost with the following syntax:
-
-                        """
-                        A multiline string must be delimited by triple double quotes
-                        and can span multiple lines.
-                        """
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -276,159 +237,105 @@ impl Error {
                 underline_type: UnderlineType::Character,
             },
             /* Invalid Character Literals ***************************************************/
+            ErrorType::EmptyCharacter => Error {
+                header: "EMPTY CHARACTER",
+                problem: indoc! {r#"
+                    An invalid character literal was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try adding a character between the single quotes as empty character literals are
+                    not syntactically valid in Frost.
+                "#},
+                underline_type: UnderlineType::Token,
+            },
             ErrorType::MissingSingleQuote => Error {
                 header: "MISSING SINGLE QUOTE",
                 problem: indoc! {r#"
                     An invalid character literal was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try adding a closing single quote to signify the end of the character literal.
+                    Try adding a closing single quote (') to signify the end of the character
+                    literal.
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::BadUnicodeEscape => Error {
-                header: "BAD UNICODE ESCAPE",
+            ErrorType::InvalidEscapeSequence => Error {
+                header: "INVALID ESCAPE",
                 problem: indoc! {r#"
-                    I ran into an invalid Unicode escape:
+                    An invalid escape sequence was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Here are some examples of valid Unicode escapes:
+                    Aside from Unicode escape sequences, only the following escape sequences are
+                    permitted in character literals:
 
-                        \u{0041}
-                        \u{03BB}
-                        \u{6728}
-                        \u{1F60A}
+                        - \t
+                        - \n
+                        - \r
+                        - \"
+                        - \'
+                        - \\
 
-                    Notice that the code point is always surrounded by curly braces. Maybe you are
-                    missing the opening or closing curly brace?
-                "#},
-                underline_type: UnderlineType::Stripped,
-            },
-            ErrorType::EndlessComment => Error {
-                header: "ENDLESS COMMENT",
-                problem: indoc! {r#"
-                    I cannot find the end of this multiline comment:
-                "#},
-                suggestion: indoc! {r#"
-                    Add a -} somewhere after this to end the comment.
+                    Here are some examples of Unicode escape sequences:
 
-                    Hint: Multiline comments can be nested in Frost, so {- {- -} -} is a comment
-                    that happens to contain another comment. Like parentheses and curly braces, the
-                    start and end markers must always be balanced. Maybe that is the problem?
-                "#},
-                underline_type: UnderlineType::Fixed(2, 0),
-            },
-            ErrorType::EndlessString => Error {
-                header: "ENDLESS STRING",
-                problem: indoc! {r#"
-                    I got to the end of the line without seeing the closing double quote:
-                "#},
-                suggestion: indoc! {r#"
-                    Strings look like "this" with double quotes of each end. Is the closing double
-                    quote missing in your code?
-
-                    Note: For a string that spans multiple lines, you can use the multi-line string
-                    syntax like this:
-
-                        """
-                        # Multi-line Strings
-
-                        - start with tripple double quotes
-                        - write whatever you want
-                        - no need to escape newlines or double quotes
-                        - end with triple double quotes
-                        """
-                "#},
-                underline_type: UnderlineType::Character,
-            },
-            ErrorType::EndlessStringBlock => Error {
-                header: "ENDLESS STRING",
-                problem: indoc! {r#"
-                    I cannot find the end of this multi-line string:
-                "#},
-                suggestion: indoc! {r#"
-                    Add a """ somewhere after this to end the string.
-
-                    Note: Here is a valid multi-line string for reference:
-
-                        """
-                        # Multi-line Strings
-
-                        - start with tripple double quotes
-                        - write whatever you want
-                        - no need to escape newlines or double quotes
-                        - end with triple double quotes
-                        """
-                "#},
-                underline_type: UnderlineType::Fixed(3, 0),
-            },
-            ErrorType::NeedsDoubleQuotes => Error {
-                header: "NEEDS DOUBLE QUOTES",
-                problem: indoc! {r#"
-                    The following string uses single quotes:
-                "#},
-                suggestion: indoc! {r#"
-                    Please switch to double quotes instead:
-
-                        'this' => "this"
-
-                    Note: Frost uses double quotes for strings like "hello", whereas it uses single
-                    quotes for individual characters like 'a' and 'ø'. This distinction helps with
-                    code like (String.any (\c -> c == 'X') "90210") where you are inspecting
-                    individual characters.
-                "#},
-                underline_type: UnderlineType::Token,
-            },
-            ErrorType::UnknownEscape => Error {
-                header: "UNKNOWN ESCAPE",
-                problem: indoc! {r#"
-                    Backslashes always start escaped characters, but I do not recognize this one:
-                "#},
-                suggestion: indoc! {r#"
-                    Valid escape characters include:
-
-                        \n
-                        \r
-                        \t
-                        \"
-                        \'
-                        \\
-                        \u{003D}
-
-                    Do you want one of those instead? Maybe you need \\ to escape a backslash?
-
-                    Note: The last style lets you encode ANY character by its Unicode code point.
-                    That means \u{0009} and \t are the same. You can use that style for anything
-                    not covered by the other six escapes!
+                        - \u{0046}
+                        - \u{1D19}
+                        - \u{d8}
+                        - \u{24}
+                        - \u{271d}
                 "#},
                 underline_type: UnderlineType::Fixed(2, 1),
             },
-            ErrorType::WeirdNumber(_) => Error {
-                header: "WEIRD NUMBER",
+            ErrorType::InvalidUnicodeEscapeSequence => Error {
+                header: "INVALID UNICODE ESCAPE",
                 problem: indoc! {r#"
-                    Numbers cannot end with a dot like this:
+                    An invalid Unicode escape sequences was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Switching to {} or {}.0 will work though!
+                    A Unicode escape sequence must match the following regular expression:
+
+                        - \\u{[0-9A-Fa-f]+}
+
+                    Here are some examples of valid Unicode escapes:
+
+                        - \u{0046}
+                        - \u{1D19}
+                        - \u{d8}
+                        - \u{24}
+                        - \u{271d}
+                "#},
+                underline_type: UnderlineType::Stripped,
+            },
+            /* Invalid Comments *************************************************************/
+            ErrorType::NonTerminatingMultilineComment => Error {
+                header: "NON-TERMINATING COMMENT",
+                problem: indoc! {r#"
+                    A non-terminating multiline comment was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try adding a closing delimiter (-}) to signify the end of the multiline comment.
+                "#},
+                underline_type: UnderlineType::Fixed(2, 0),
+            },
+            /* Invalid Strings **************************************************************/
+            ErrorType::NonTerminatingString => Error {
+                header: "NON-TERMINATING STRING",
+                problem: indoc! {r#"
+                    An invalid single-line string was encountered on the following line:
+                "#},
+                suggestion: indoc! {r#"
+                    Try adding a closing single quote (") to signify the end of the string.
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::WeirdNumberFormat => Error {
-                header: "WEIRD NUMBER",
+            ErrorType::NonTerminatingMultilineString => Error {
+                header: "NON-TERMINATING STRING",
                 problem: indoc! {r#"
-                    I thought I was reading a number, but I ran into some weird stuff here:
+                    An invalid multiline string was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    I recognize numbers in the following formats:
-
-                        42
-                        3.14
-                        6.022e23
-                        0x002B
-
-                    So is there a way to write it like one of those?
+                    Try adding closing single quotes (""") to signify the end of the string.
                 "#},
-                underline_type: UnderlineType::Character,
+                underline_type: UnderlineType::Fixed(3, 0),
             },
         }
     }
@@ -444,7 +351,7 @@ enum UnderlineType {
 
 /// Represents an error type.
 #[derive(Debug, PartialEq)]
-pub enum ErrorType<'a> {
+pub enum ErrorType {
     /** ||> Invalid Numbers *********************************************************/
 
     /// Indicates the use of an invalid binary literal.
@@ -484,13 +391,31 @@ pub enum ErrorType<'a> {
 
     /// Indicates the use of an invalid character.
     InvalidCharacter,
-    BadUnicodeEscape,
-    EndlessComment,
-    EndlessString,
-    EndlessStringBlock,
+
+    /** ||> Invalid Character Literals **********************************************/
+
+    /// Indicates the use of an empty character literal.
+    EmptyCharacter,
+
+    /// Indicates a character literal is missing a closing single quote.
     MissingSingleQuote,
-    NeedsDoubleQuotes,
-    UnknownEscape,
-    WeirdNumber(&'a [u8]),
-    WeirdNumberFormat,
+
+    /// Indicates an unknown character escape is used in a character literal.
+    InvalidEscapeSequence,
+
+    /// Indicates a unicode escape sequence in a character literal is malformed.
+    InvalidUnicodeEscapeSequence,
+
+    /** ||> Invalid Comments ********************************************************/
+
+    /// Indicates the use of a non-terminating comment.
+    NonTerminatingMultilineComment,
+
+    /** ||> Invalid Strings *********************************************************/
+
+    /// Indicates the use of a non-terminating single-line string.
+    NonTerminatingString,
+
+    /// Indicates the use of a non-terminating multiline string.
+    NonTerminatingMultilineString,
 }

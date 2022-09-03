@@ -94,7 +94,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Retrieves the next token type in the stream.
-    fn next_token_type(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn next_token_type(&mut self) -> Result<TokenType, ErrorType> {
         match self.this_byte() {
             // Matches complex expressions.
             10 => self.take_line_feed(),
@@ -140,7 +140,7 @@ impl<'a> Lexer<'a> {
     /** ||> Error Handling **********************************************************/
 
     /// Captures an error.
-    fn take_error(&mut self, error_type: ErrorType<'a>) -> LexicalError<'a> {
+    fn take_error(&mut self, error_type: ErrorType) -> LexicalError<'a> {
         // Initializes line end to current cursor position.
         let mut line_end = self.cursor;
 
@@ -174,7 +174,7 @@ impl<'a> Lexer<'a> {
     /**  |> Whitespace **************************************************************/
 
     /// Consumes whitespace.
-    fn take_whitespace(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_whitespace(&mut self) -> Result<TokenType, ErrorType> {
         loop {
             // Consumes whitespace.
             self.take_byte();
@@ -189,7 +189,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a line feed.
-    fn take_line_feed(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_line_feed(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes line feed.
         self.take_byte();
 
@@ -205,7 +205,7 @@ impl<'a> Lexer<'a> {
     /**  |> Identifiers *************************************************************/
 
     /// Consumes a lowercase identifier or keyword.
-    fn take_lowercase_identifier(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_lowercase_identifier(&mut self) -> Result<TokenType, ErrorType> {
         // Stores token start position in stream.
         let start_pos = self.cursor;
 
@@ -240,7 +240,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes an uppercase identifier.
-    fn take_uppercase_identifier(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_uppercase_identifier(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes subsequent trailing identifier bytes.
         self.take_while(U8::is_identifier_tail);
 
@@ -250,7 +250,7 @@ impl<'a> Lexer<'a> {
     /**  |> Numbers *****************************************************************/
 
     /// Consumes a number literal.
-    fn take_number_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_number_literal(&mut self) -> Result<TokenType, ErrorType> {
         // Handles case where byte is '0'.
         if self.this_byte().is_0() {
             // Consumes '0'.
@@ -307,7 +307,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a binary literal.
-    fn take_binary_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_binary_literal(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes 'B' or 'b'.
         self.take_byte();
 
@@ -344,7 +344,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes an octal literal.
-    fn take_octal_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_octal_literal(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes 'O' or 'o'.
         self.take_byte();
 
@@ -381,7 +381,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a hexadecimal literal.
-    fn take_hexadecimal_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_hexadecimal_literal(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes 'X' or 'x'.
         self.take_byte();
 
@@ -418,7 +418,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes an integer literal exponent.
-    fn take_integer_exponent(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_integer_exponent(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes 'E' or 'e'.
         self.take_byte();
 
@@ -454,7 +454,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a floating-point literal.
-    fn take_float_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_float_literal(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '.'.
         self.take_byte();
 
@@ -488,7 +488,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a floating-point literal exponent.
-    fn take_float_exponent(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_float_exponent(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes 'E' or 'e'.
         self.take_byte();
 
@@ -526,7 +526,7 @@ impl<'a> Lexer<'a> {
     /**  |> Character Literals ******************************************************/
 
     /// Consumes a character literal.
-    fn take_character_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_character_literal(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '\''.
         self.take_byte();
 
@@ -537,7 +537,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if byte is '\''.
         if self.this_byte().is_single_quote() {
-            return Err(ErrorType::NeedsDoubleQuotes);
+            return Err(ErrorType::EmptyCharacter);
         }
 
         // Handles case where byte is '\\'.
@@ -547,7 +547,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::UnknownEscape);
+                return Err(ErrorType::InvalidEscapeSequence);
             }
 
             // Consumes unicode escape sequence if byte is 'U' or 'u'.
@@ -557,7 +557,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if byte is non-escape character.
             if !self.this_byte().is_escape() {
-                return Err(ErrorType::UnknownEscape);
+                return Err(ErrorType::InvalidEscapeSequence);
             }
 
             // Consumes byte.
@@ -599,7 +599,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a unicode character.
-    fn take_unicode_character(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_unicode_character(&mut self) -> Result<TokenType, ErrorType> {
         // Stores length of unicode character from leader byte.
         let length = self.this_byte().unicode_length();
 
@@ -630,13 +630,13 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a unicode escape sequence.
-    fn take_unicode_escape_sequence(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_unicode_escape_sequence(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes 'U' or 'u'.
         self.take_byte();
 
         // Errors if stream is exhausted or byte is not '{'.
         if self.end_of_stream() || !self.this_byte().is_left_brace() {
-            return Err(ErrorType::BadUnicodeEscape);
+            return Err(ErrorType::InvalidUnicodeEscapeSequence);
         }
 
         // Consumes '{'.
@@ -644,7 +644,7 @@ impl<'a> Lexer<'a> {
 
         // Errors if stream is exhausted or byte is non-hexadecimal.
         if self.end_of_stream() || !self.this_byte().is_hexadecimal_head() {
-            return Err(ErrorType::BadUnicodeEscape);
+            return Err(ErrorType::InvalidUnicodeEscapeSequence);
         }
 
         loop {
@@ -653,7 +653,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::BadUnicodeEscape);
+                return Err(ErrorType::InvalidUnicodeEscapeSequence);
             }
 
             // Breaks if byte is '}'.
@@ -663,7 +663,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if byte is non-hexadecimal.
             if !self.this_byte().is_hexadecimal_head() {
-                return Err(ErrorType::BadUnicodeEscape);
+                return Err(ErrorType::InvalidUnicodeEscapeSequence);
             }
         }
 
@@ -684,13 +684,13 @@ impl<'a> Lexer<'a> {
     /**  |> String Literals *********************************************************/
 
     /// Consumes a string literal.
-    fn take_string_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_string_literal(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '"'.
         self.take_byte();
 
         // Errors if stream is exhausted.
         if self.end_of_stream() {
-            return Err(ErrorType::EndlessString);
+            return Err(ErrorType::NonTerminatingString);
         }
 
         // Handles case where byte is '"'.
@@ -715,14 +715,14 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a singleline string literal.
-    fn take_single_line_string_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_single_line_string_literal(&mut self) -> Result<TokenType, ErrorType> {
         loop {
             // Consumes byte.
             self.take_byte();
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::EndlessString);
+                return Err(ErrorType::NonTerminatingString);
             }
 
             // Continues if byte is '\\'.
@@ -740,7 +740,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a multiline string literal.
-    fn take_multiline_string_literal(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_multiline_string_literal(&mut self) -> Result<TokenType, ErrorType> {
         loop {
             // Consumes '"'.
             self.take_byte();
@@ -749,7 +749,7 @@ impl<'a> Lexer<'a> {
             if self.end_of_stream() {
                 self.free_byte();
 
-                return Err(ErrorType::EndlessStringBlock);
+                return Err(ErrorType::NonTerminatingMultilineString);
             }
 
             // Handles case where byte is '"'.
@@ -759,7 +759,7 @@ impl<'a> Lexer<'a> {
 
                 // Errors if stream is exhausted.
                 if self.end_of_stream() {
-                    return Err(ErrorType::EndlessStringBlock);
+                    return Err(ErrorType::NonTerminatingMultilineString);
                 }
 
                 // Handles case where byte is '"'.
@@ -769,7 +769,7 @@ impl<'a> Lexer<'a> {
 
                     // Errors if stream is exhausted.
                     if self.end_of_stream() {
-                        return Err(ErrorType::EndlessStringBlock);
+                        return Err(ErrorType::NonTerminatingMultilineString);
                     }
 
                     // Handles case where byte is '"'.
@@ -787,7 +787,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the minus sign, the arrow operator, a custom operator beginning with
     /// the minus sign or a single-line comment.
-    fn take_minus_sign(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_minus_sign(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '-'.
         self.take_byte();
 
@@ -816,7 +816,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes the left brace or a multiline comment.
-    fn take_left_brace(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_left_brace(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '{'
         self.take_byte();
 
@@ -829,7 +829,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a line comment.
-    fn take_line_comment(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_line_comment(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes subsequent bytes until but excluding '\n'.
         self.take_until(U8::is_line_feed);
 
@@ -837,7 +837,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a multiline comment.
-    fn take_multiline_comment(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_multiline_comment(&mut self) -> Result<TokenType, ErrorType> {
         // Defines a counter for nested comments.
         let mut counter = 0;
 
@@ -847,7 +847,7 @@ impl<'a> Lexer<'a> {
 
             // Errors if stream is exhausted.
             if self.end_of_stream() {
-                return Err(ErrorType::EndlessComment);
+                return Err(ErrorType::NonTerminatingMultilineComment);
             }
 
             // Handles case where byte is '{'.
@@ -857,7 +857,7 @@ impl<'a> Lexer<'a> {
 
                 // Errors if stream is exhausted.
                 if self.end_of_stream() {
-                    return Err(ErrorType::EndlessComment);
+                    return Err(ErrorType::NonTerminatingMultilineComment);
                 }
 
                 // Continues if byte is '-'.
@@ -876,7 +876,7 @@ impl<'a> Lexer<'a> {
 
                 // Errors if stream is exhausted.
                 if self.end_of_stream() {
-                    return Err(ErrorType::EndlessComment);
+                    return Err(ErrorType::NonTerminatingMultilineComment);
                 }
 
                 // Handles case where byte is '}'.
@@ -901,7 +901,7 @@ impl<'a> Lexer<'a> {
     /**  |> Operators ***************************************************************/
 
     /// Consumes the equals sign or a custom operator beginning with the equals sign.
-    fn take_equals_sign(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_equals_sign(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '='.
         self.take_byte();
 
@@ -917,7 +917,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes the colon or a custom operator beginning with the colon.
-    fn take_colon(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_colon(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes ':'.
         self.take_byte();
 
@@ -934,7 +934,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the period, the ellipsis or a custom operator beginning with the period
     /// or the ellipsis.
-    fn take_period(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_period(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '.'.
         self.take_byte();
 
@@ -972,7 +972,7 @@ impl<'a> Lexer<'a> {
 
     /// Consumes the vertical bar or a custom operator beginning with the
     /// vertical bar.
-    fn take_vertical_bar(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_vertical_bar(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes '|'.
         self.take_byte();
 
@@ -988,7 +988,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// Consumes a custom operator.
-    fn take_operator(&mut self) -> Result<TokenType, ErrorType<'a>> {
+    fn take_operator(&mut self) -> Result<TokenType, ErrorType> {
         // Consumes subsequent operative symbols.
         self.take_while(U8::is_operative);
 
@@ -1170,24 +1170,24 @@ mod tests {
         check_pass(r#"'\''"#, TokenType::CharacterLiteral);
         check_pass(r#"'\u{1F648}'"#, TokenType::CharacterLiteral);
 
+        check_fail("''", ErrorType::EmptyCharacter);
         check_fail("'", ErrorType::MissingSingleQuote);
         check_fail("'\n", ErrorType::MissingSingleQuote);
         check_fail("'a", ErrorType::MissingSingleQuote);
         check_fail("'ab", ErrorType::MissingSingleQuote);
-        check_fail("''", ErrorType::NeedsDoubleQuotes);
-        check_fail("'\\", ErrorType::UnknownEscape);
-        check_fail("'\\\n", ErrorType::UnknownEscape);
-        check_fail("'\\a", ErrorType::UnknownEscape);
-        check_fail("'\\ab", ErrorType::UnknownEscape);
         check_fail("'\\n", ErrorType::MissingSingleQuote);
         check_fail("'\\nb", ErrorType::MissingSingleQuote);
-        check_fail("'\\u", ErrorType::BadUnicodeEscape);
-        check_fail("'\\ub", ErrorType::BadUnicodeEscape);
-        check_fail("'\\u{", ErrorType::BadUnicodeEscape);
-        check_fail("'\\u{}", ErrorType::BadUnicodeEscape);
-        check_fail("'\\u{A", ErrorType::BadUnicodeEscape);
-        check_fail("'\\u{g}", ErrorType::BadUnicodeEscape);
         check_fail("'\\u{A}", ErrorType::MissingSingleQuote);
+        check_fail("'\\", ErrorType::InvalidEscapeSequence);
+        check_fail("'\\\n", ErrorType::InvalidEscapeSequence);
+        check_fail("'\\a", ErrorType::InvalidEscapeSequence);
+        check_fail("'\\ab", ErrorType::InvalidEscapeSequence);
+        check_fail("'\\u", ErrorType::InvalidUnicodeEscapeSequence);
+        check_fail("'\\ub", ErrorType::InvalidUnicodeEscapeSequence);
+        check_fail("'\\u{", ErrorType::InvalidUnicodeEscapeSequence);
+        check_fail("'\\u{}", ErrorType::InvalidUnicodeEscapeSequence);
+        check_fail("'\\u{A", ErrorType::InvalidUnicodeEscapeSequence);
+        check_fail("'\\u{g}", ErrorType::InvalidUnicodeEscapeSequence);
     }
 
     /**  |> String Literals *********************************************************/
@@ -1203,8 +1203,8 @@ mod tests {
             TokenType::SinglelineStringLiteral,
         );
 
-        check_fail(r#"""#, ErrorType::EndlessString);
-        check_fail(r#""no closing quote"#, ErrorType::EndlessString);
+        check_fail(r#"""#, ErrorType::NonTerminatingString);
+        check_fail(r#""no closing quote"#, ErrorType::NonTerminatingString);
     }
 
     #[test]
@@ -1217,15 +1217,18 @@ mod tests {
             TokenType::MultilineStringLiteral,
         );
 
-        check_fail(r#"""""#, ErrorType::EndlessStringBlock);
-        check_fail(r#""""no closing quote"#, ErrorType::EndlessStringBlock);
+        check_fail(r#"""""#, ErrorType::NonTerminatingMultilineString);
+        check_fail(
+            r#""""no closing quote"#,
+            ErrorType::NonTerminatingMultilineString,
+        );
         check_fail(
             r#""""only one closing quote""#,
-            ErrorType::EndlessStringBlock,
+            ErrorType::NonTerminatingMultilineString,
         );
         check_fail(
             r#""""only two closing quotes"""#,
-            ErrorType::EndlessStringBlock,
+            ErrorType::NonTerminatingMultilineString,
         );
     }
 
@@ -1258,7 +1261,7 @@ mod tests {
                   {- be balanced when using -}
                   {- multiline comments.
                "#,
-            ErrorType::EndlessComment,
+            ErrorType::NonTerminatingMultilineComment,
         );
     }
 

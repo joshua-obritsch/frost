@@ -1,13 +1,13 @@
 use lexer::lexer::*;
 
 fn main() {
-    let mut lexer = Lexer::new("test =\n    '");
+    let mut lexer = Lexer::new("test =\n    \"\"\"");
 
-    lexer.scan();
+    //lexer.scan();
 
-    println!("{:?}", lexer.tokens);
+    //println!("{:?}", lexer.tokens);
 
-    //if let Err(error) = lexer.scan() {
-    //println!("{}", error);
-    //}
+    if let Err(error) = lexer.scan() {
+        println!("{}", error);
+    }
 }
