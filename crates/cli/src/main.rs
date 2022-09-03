@@ -1,7 +1,7 @@
 use lexer::lexer::*;
 
 fn main() {
-    let mut lexer = Lexer::new("test =\n    \"\"\"");
+    let mut lexer = Lexer::new("test =\n    '\\u{");
 
     //lexer.scan();
 

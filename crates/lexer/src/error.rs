@@ -3,40 +3,54 @@ use indoc::indoc;
 use std::fmt;
 use std::str;
 
-/// Represents a lexical error.
+/// A lexical error.
 pub struct LexicalError<'a> {
+    /// The type of lexical error.
     pub error_type: ErrorType,
+
+    /// The line number on which the error occurred.
     pub line_number: usize,
+
+    /// The text of the line on which the error occurred.
     pub line_text: &'a [u8],
+
+    /// The offset to the start of the token relative to the start of the line.
     pub token_start: usize,
+
+    /// The offset to the end of the token relative to the start of the line.
     pub token_end: usize,
 }
 
 impl<'a> fmt::Display for LexicalError<'a> {
     /// Formats a lexical error.
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let error = Error::from_type(&self.error_type);
+        let error = ErrorMessage::from_type(&self.error_type);
         let line_text = self.line_text.to_string();
         let indent = self.line_number.to_string().len() + 2;
         let offset = indent
             + match error.underline_type {
                 UnderlineType::Character => self.token_end,
-                UnderlineType::Stripped => self.token_start + 1,
                 UnderlineType::Token => self.token_start,
+                UnderlineType::Stripped => self.token_start + 1,
                 UnderlineType::Fixed(_, offset) => self.token_start + offset,
             };
         let repeat = match error.underline_type {
             UnderlineType::Character => 1,
-            UnderlineType::Stripped => self.token_end - self.token_start - 1,
             UnderlineType::Token => self.token_end - self.token_start + 1,
+            UnderlineType::Stripped => self.token_end - self.token_start - 1,
             UnderlineType::Fixed(length, _) => length,
         };
 
+        // Outputs header.
         writeln!(f, "-- {:-<77}\n", format!("{} ", error.header))?;
+
+        // Outputs problem.
         writeln!(f, "{}", error.problem)?;
+
+        // Outputs line number and line text where error occurred.
         writeln!(f, "{}| {}", self.line_number, line_text)?;
 
-        // Draws the underline.
+        // Outputs underline.
         writeln!(
             f,
             "{}{}",
@@ -44,33 +58,34 @@ impl<'a> fmt::Display for LexicalError<'a> {
             (0..repeat).map(|_| "^").collect::<String>(),
         )?;
 
+        // Outputs suggestion.
         write!(f, "{}", error.suggestion)?;
 
         Ok(())
     }
 }
 
-/// A lexical error.
-struct Error {
+/// A lexical error message.
+struct ErrorMessage {
     /// Describes the type of error.
     header: &'static str,
 
     /// Describes the problem.
     problem: &'static str,
 
-    /// Gives some suggestions for fixing the error.
+    /// Gives a suggestion for fixing the error.
     suggestion: &'static str,
 
     /// Determines how the error is underlined.
     underline_type: UnderlineType,
 }
 
-impl Error {
+impl ErrorMessage {
     /// Generates an error from an error type.
-    fn from_type(error_type: &ErrorType) -> Error {
+    fn from_type(error_type: &ErrorType) -> ErrorMessage {
         match error_type {
             /* Invalid Numbers **************************************************************/
-            ErrorType::InvalidBinary => Error {
+            ErrorType::InvalidBinary => ErrorMessage {
                 header: "INVALID BINARY",
                 problem: indoc! {r#"
                     An invalid binary literal was encountered on the following line:
@@ -89,7 +104,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Token,
             },
-            ErrorType::InvalidOctal => Error {
+            ErrorType::InvalidOctal => ErrorMessage {
                 header: "INVALID OCTAL",
                 problem: indoc! {r#"
                     An invalid octal literal was encountered on the following line:
@@ -108,7 +123,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Token,
             },
-            ErrorType::InvalidHexadecimal => Error {
+            ErrorType::InvalidHexadecimal => ErrorMessage {
                 header: "INVALID HEXADECIMAL",
                 problem: indoc! {r#"
                     An invalid hexadecimal literal was encountered on the following line:
@@ -127,7 +142,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Token,
             },
-            ErrorType::InvalidInteger => Error {
+            ErrorType::InvalidInteger => ErrorMessage {
                 header: "INVALID INTEGER",
                 problem: indoc! {r#"
                     An invalid integer literal was encountered on the following line:
@@ -146,7 +161,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Token,
             },
-            ErrorType::InvalidFloat => Error {
+            ErrorType::InvalidFloat => ErrorMessage {
                 header: "INVALID FLOAT",
                 problem: indoc! {r#"
                     An invalid floating-point literal was encountered on the following line:
@@ -166,7 +181,7 @@ impl Error {
                 underline_type: UnderlineType::Token,
             },
             /* Invalid Characters ***********************************************************/
-            ErrorType::InvalidNumberSign => Error {
+            ErrorType::InvalidNumberSign => ErrorMessage {
                 header: "INVALID CHARACTER",
                 problem: indoc! {r#"
                     An invalid character was encountered on the following line:
@@ -176,7 +191,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::InvalidDollarSign => Error {
+            ErrorType::InvalidDollarSign => ErrorMessage {
                 header: "INVALID CHARACTER",
                 problem: indoc! {r#"
                     An invalid character was encountered on the following line:
@@ -186,7 +201,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::InvalidSemicolon => Error {
+            ErrorType::InvalidSemicolon => ErrorMessage {
                 header: "INVALID CHARACTER",
                 problem: indoc! {r#"
                     An invalid character was encountered on the following line:
@@ -196,7 +211,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::InvalidAtSign => Error {
+            ErrorType::InvalidAtSign => ErrorMessage {
                 header: "INVALID CHARACTER",
                 problem: indoc! {r#"
                     An invalid character was encountered on the following line:
@@ -206,7 +221,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::InvalidBacktick => Error {
+            ErrorType::InvalidBacktick => ErrorMessage {
                 header: "INVALID CHARACTER",
                 problem: indoc! {r#"
                     An invalid character was encountered on the following line:
@@ -216,7 +231,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::InvalidTilde => Error {
+            ErrorType::InvalidTilde => ErrorMessage {
                 header: "INVALID CHARACTER",
                 problem: indoc! {r#"
                     An invalid character was encountered on the following line:
@@ -226,7 +241,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::InvalidCharacter => Error {
+            ErrorType::InvalidCharacter => ErrorMessage {
                 header: "INVALID CHARACTER",
                 problem: indoc! {r#"
                     An invalid character was encountered on the following line:
@@ -237,7 +252,7 @@ impl Error {
                 underline_type: UnderlineType::Character,
             },
             /* Invalid Character Literals ***************************************************/
-            ErrorType::EmptyCharacter => Error {
+            ErrorType::EmptyCharacter => ErrorMessage {
                 header: "EMPTY CHARACTER",
                 problem: indoc! {r#"
                     An invalid character literal was encountered on the following line:
@@ -248,7 +263,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Token,
             },
-            ErrorType::MissingSingleQuote => Error {
+            ErrorType::MissingSingleQuote => ErrorMessage {
                 header: "MISSING SINGLE QUOTE",
                 problem: indoc! {r#"
                     An invalid character literal was encountered on the following line:
@@ -259,7 +274,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::InvalidEscapeSequence => Error {
+            ErrorType::InvalidEscapeSequence => ErrorMessage {
                 header: "INVALID ESCAPE",
                 problem: indoc! {r#"
                     An invalid escape sequence was encountered on the following line:
@@ -285,7 +300,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Fixed(2, 1),
             },
-            ErrorType::InvalidUnicodeEscapeSequence => Error {
+            ErrorType::InvalidUnicodeEscapeSequence => ErrorMessage {
                 header: "INVALID UNICODE ESCAPE",
                 problem: indoc! {r#"
                     An invalid Unicode escape sequences was encountered on the following line:
@@ -306,7 +321,7 @@ impl Error {
                 underline_type: UnderlineType::Stripped,
             },
             /* Invalid Comments *************************************************************/
-            ErrorType::NonTerminatingMultilineComment => Error {
+            ErrorType::NonTerminatingMultilineComment => ErrorMessage {
                 header: "NON-TERMINATING COMMENT",
                 problem: indoc! {r#"
                     A non-terminating multiline comment was encountered on the following line:
@@ -317,7 +332,7 @@ impl Error {
                 underline_type: UnderlineType::Fixed(2, 0),
             },
             /* Invalid Strings **************************************************************/
-            ErrorType::NonTerminatingString => Error {
+            ErrorType::NonTerminatingString => ErrorMessage {
                 header: "NON-TERMINATING STRING",
                 problem: indoc! {r#"
                     An invalid single-line string was encountered on the following line:
@@ -327,7 +342,7 @@ impl Error {
                 "#},
                 underline_type: UnderlineType::Character,
             },
-            ErrorType::NonTerminatingMultilineString => Error {
+            ErrorType::NonTerminatingMultilineString => ErrorMessage {
                 header: "NON-TERMINATING STRING",
                 problem: indoc! {r#"
                     An invalid multiline string was encountered on the following line:
@@ -343,9 +358,16 @@ impl Error {
 
 /// Represents how an error is underlined.
 enum UnderlineType {
+    /// Underlines the last character parsed by the scanner.
     Character,
-    Stripped,
+
+    /// Underlines the last token parsed by the scanner.
     Token,
+
+    /// Underlines the last token parsed by the scanner without the delimiters.
+    Stripped,
+
+    /// Underlines a fixed number of characters based on a length and offset.
     Fixed(usize, usize),
 }
 
