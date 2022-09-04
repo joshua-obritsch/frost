@@ -1,6 +1,8 @@
+use crate::node::*;
 use lexer::token::*;
 
 pub struct Parser<'a> {
+    pub nodes: Option<Node<'a>>,
     index: usize,
     tokens: Vec<Token<'a>>,
 }
@@ -10,18 +12,56 @@ impl<'a> Parser<'a> {
         Parser {
             index: 0,
             tokens: tokens,
+            nodes: None,
         }
     }
 
     pub fn parse(&mut self) {
-        loop {
-            if self.index >= self.tokens.len() {
-                break;
+        if self.tokens.len() == 0 {
+            return;
+        }
+
+        self.nodes = self.parse_module();
+    }
+
+    fn parse_module(&mut self) -> Option<Node<'a>> {
+        if *self.this_token() == TokenType::ModuleKeyword {
+            if self.end_of_stream() {
+                println!("Error: Expected module name.");
             }
 
-            println!("{:?}", self.tokens[self.index]);
+            self.take_token();
 
-            self.index += 1;
+            if *self.this_token() == TokenType::UppercaseIdentifier {
+                return Some(Node::ModuleDefinition {
+                    name: self.this_value(),
+                    children: Vec::new(),
+                });
+            }
+
+            println!("Error: Expected module name.");
         }
+
+        None
+    }
+
+    #[inline(always)]
+    fn this_token(&self) -> &TokenType {
+        &self.tokens[self.index].type_
+    }
+
+    #[inline(always)]
+    fn this_value(&self) -> &'a [u8] {
+        self.tokens[self.index].value
+    }
+
+    #[inline(always)]
+    fn take_token(&mut self) {
+        self.index += 1;
+    }
+
+    #[inline(always)]
+    fn end_of_stream(&self) -> bool {
+        self.index == self.tokens.len()
     }
 }
