@@ -349,6 +349,15 @@ pub enum TokenType {
     /// - "->" | [45, 62]
     FunctionArrow,
 
+    /** Custom Operators ************************************************************/
+
+    /// # Custom Operator
+    ///
+    /// Defined by the following regular expression:
+    ///
+    /// - [+-/*=.<>:&|^?%!]{2,}|[+\-/*<>&^?%!]{1}
+    CustomOperator,
+
     /** ||> Literals ****************************************************************/
 
     /// # Character Literal
@@ -437,26 +446,19 @@ pub enum TokenType {
     /// - [A-Z][0-9A-Za-z_]*
     UppercaseIdentifier,
 
-    /** Miscellaneous ***************************************************************/
+    /** Whitespace ******************************************************************/
 
-    /// # Custom Operator
-    ///
-    /// Defined by the following regular expression:
-    ///
-    /// - [+-/*=.<>:&|^?%!]{2,}|[+\-/*<>&^?%!]{1}
-    CustomOperator,
-
-    /// # Whitespace
+    /// # Indentation
     ///
     /// Defined by the following regular expression:
     ///
     /// - [\x09-\x0D\x20]*
-    Whitespace,
+    Indentation,
 
-    /// # Line Feed
+    /// # Newline
     ///
     /// Defined by the following regular expression:
     ///
     /// - [\x0A]
-    LineFeed,
+    Newline,
 }

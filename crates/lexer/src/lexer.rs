@@ -70,14 +70,31 @@ impl<'a> Lexer<'a> {
                     // Stores reference to token text.
                     let lexeme = &self.text[self.token_start..token_end];
 
-                    // Adds token to vector.
-                    self.tokens.push(Token {
-                        line_number: self.line_number,
-                        line_offset: self.token_start - self.line_start,
-                        line_start: self.line_start,
-                        type_: token_type,
-                        value: lexeme,
-                    });
+                    // Determines if indentation should be skipped.
+                    let skip_indentation = match self.tokens.last() {
+                        Some(last_token) => {
+                            // Do not skip if last token was newline.
+                            if last_token.type_ == TokenType::Newline {
+                                false
+                            // Skip if last token was not newline.
+                            } else {
+                                true
+                            }
+                        }
+                        // Do not skip if first token is indentation.
+                        None => false,
+                    };
+
+                    if token_type != TokenType::Indentation || !skip_indentation {
+                        // Adds token to vector.
+                        self.tokens.push(Token {
+                            line_number: self.line_number,
+                            line_offset: self.token_start - self.line_start,
+                            line_start: self.line_start,
+                            type_: token_type,
+                            value: lexeme,
+                        });
+                    }
 
                     // Increments line number and sets line start for next token.
                     self.line_number = self.next_line_number;
@@ -96,9 +113,11 @@ impl<'a> Lexer<'a> {
     /// Retrieves the next token type in the stream.
     fn next_token_type(&mut self) -> Result<TokenType, ErrorType> {
         match self.this_byte() {
+            // Matches whitespace.
+            10 => self.take_newline(),
+            9..=13 | 32 => self.take_indentation(),
+
             // Matches complex expressions.
-            10 => self.take_line_feed(),
-            9..=13 | 32 => self.take_whitespace(),
             b'a'..=b'z' => self.take_lowercase_identifier(),
             b'A'..=b'Z' => self.take_uppercase_identifier(),
             b'0'..=b'9' => self.take_number_literal(),
@@ -173,8 +192,8 @@ impl<'a> Lexer<'a> {
 
     /**  |> Whitespace **************************************************************/
 
-    /// Consumes whitespace.
-    fn take_whitespace(&mut self) -> Result<TokenType, ErrorType> {
+    /// Consumes indentation.
+    fn take_indentation(&mut self) -> Result<TokenType, ErrorType> {
         loop {
             // Consumes whitespace.
             self.take_byte();
@@ -185,12 +204,12 @@ impl<'a> Lexer<'a> {
             }
         }
 
-        Ok(TokenType::Whitespace)
+        Ok(TokenType::Indentation)
     }
 
-    /// Consumes a line feed.
-    fn take_line_feed(&mut self) -> Result<TokenType, ErrorType> {
-        // Consumes line feed.
+    /// Consumes a newline.
+    fn take_newline(&mut self) -> Result<TokenType, ErrorType> {
+        // Consumes newline.
         self.take_byte();
 
         // Increments line number.
@@ -199,7 +218,7 @@ impl<'a> Lexer<'a> {
         // Sets line start to cursor position.
         self.next_line_start = self.cursor;
 
-        Ok(TokenType::LineFeed)
+        Ok(TokenType::Newline)
     }
 
     /**  |> Identifiers *************************************************************/
@@ -1066,8 +1085,8 @@ mod tests {
 
     #[test]
     fn lex_whitespace() {
-        check_pass("   ", TokenType::Whitespace);
-        check_pass("\n", TokenType::LineFeed);
+        check_pass("   ", TokenType::Indentation);
+        check_pass("\n", TokenType::Newline);
     }
 
     /**  |> Identifiers *************************************************************/
