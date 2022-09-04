@@ -1,13 +1,16 @@
 use lexer::lexer::*;
+use parser::parser::*;
 
 fn main() {
-    let mut lexer = Lexer::new("test =\n    '\\u{");
+    let mut lexer = Lexer::new("test =\n    5");
 
-    //lexer.scan();
+    lexer.scan();
 
-    //println!("{:?}", lexer.tokens);
-
-    if let Err(error) = lexer.scan() {
-        println!("{}", error);
+    for token in lexer.tokens {
+        println!("{:?}", token);
     }
+
+    //let mut parser = Parser::from_tokens(lexer.tokens);
+
+    //parser.parse();
 }
