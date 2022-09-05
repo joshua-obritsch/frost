@@ -32,14 +32,24 @@ impl<'a> Parser<'a> {
 
             self.take_token();
 
-            if *self.this_token() == TokenType::UppercaseIdentifier {
-                return Some(Node::ModuleDefinition {
-                    name: self.this_value(),
-                    children: Vec::new(),
-                });
+            if *self.this_token() != TokenType::UppercaseIdentifier {
+                println!("Error: Expected module name.");
             }
 
-            println!("Error: Expected module name.");
+            self.take_token();
+            self.take_while_whitespace();
+
+            println!("{:?}", *self.this_token());
+
+            // parse imports
+            // parse datatypes
+            // parse type synonyms
+            // parse functions
+
+            return Some(Node::ModuleDefinition {
+                name: self.this_value(),
+                children: Vec::new(),
+            });
         }
 
         None
@@ -63,5 +73,23 @@ impl<'a> Parser<'a> {
     #[inline(always)]
     fn end_of_stream(&self) -> bool {
         self.index == self.tokens.len()
+    }
+
+    /// Consumes whitespace tokens given a condition.
+    fn take_while_whitespace(&mut self) -> &mut Parser<'a> {
+        loop {
+            // Breaks if stream is exhausted or token is non-whitespace.
+            if self.end_of_stream()
+                || *self.this_token() != TokenType::Indentation
+                    && *self.this_token() != TokenType::Newline
+            {
+                break;
+            }
+
+            // Consumes token.
+            self.take_token();
+        }
+
+        self
     }
 }

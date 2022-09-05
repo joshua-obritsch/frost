@@ -2,7 +2,7 @@ use lexer::lexer::*;
 use parser::parser::*;
 
 fn main() {
-    let mut lexer = Lexer::new("module Main");
+    let mut lexer = Lexer::new("module Main\n\nimport");
 
     lexer.scan();
 
