@@ -1,10 +1,10 @@
 #[derive(Debug)]
 pub enum Node<'a> {
-    ModuleDefinition {
+    ModuleDeclaration {
         name: &'a [u8],
         children: Vec<Node<'a>>,
     },
-    EmptyModuleDefinition {
+    EmptyModuleDeclaration {
         children: Vec<Node<'a>>,
     },
 }
