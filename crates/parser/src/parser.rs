@@ -4,6 +4,7 @@ use lexer::token::*;
 pub struct Parser<'a> {
     pub nodes: Option<Node<'a>>,
     indentation_level: usize,
+    indentation_stack: Vec<usize>,
     index: usize,
     tokens: Vec<Token<'a>>,
 }
@@ -13,6 +14,7 @@ impl<'a> Parser<'a> {
         Parser {
             index: 0,
             indentation_level: 0,
+            indentation_stack: vec![0],
             tokens: tokens,
             nodes: None,
         }
@@ -51,7 +53,7 @@ impl<'a> Parser<'a> {
 
         self.take_token();
 
-        if self.end_of_stream() {
+        if self.unexpected_end() {
             println!("Error: Expected module name.");
 
             return None;
@@ -59,11 +61,13 @@ impl<'a> Parser<'a> {
 
         if *self.this_token() != TokenType::UppercaseIdentifier {
             println!("Error: Invalid module name encountered.");
+
+            return None;
         }
 
         self.take_token();
 
-        if self.end_of_stream() {
+        if self.unexpected_end() {
             println!("Error: Expected 'exposing' keyword.");
 
             return None;
@@ -109,6 +113,23 @@ impl<'a> Parser<'a> {
         self.index == self.tokens.len()
     }
 
+    fn unexpected_end(&self) -> bool {
+        self.end_of_stream() || self.noncontinuous_indentation()
+    }
+
+    fn noncontinuous_indentation(&self) -> bool {
+        match self.indentation_stack.last() {
+            Some(expected_indentation) => {
+                if self.indentation_level > *expected_indentation {
+                    false
+                } else {
+                    true
+                }
+            }
+            None => true,
+        }
+    }
+
     #[inline(always)]
     fn is_whitespace(&self) -> bool {
         *self.this_token() == TokenType::Indentation || *self.this_token() == TokenType::Newline
@@ -122,8 +143,10 @@ impl<'a> Parser<'a> {
                 break;
             }
 
+            // Increments indentation level.
             if *self.this_token() == TokenType::Indentation {
                 self.indentation_level += self.this_value().len();
+            // Resets indentation level.
             } else if *self.this_token() == TokenType::Newline {
                 self.indentation_level = 0;
             }
