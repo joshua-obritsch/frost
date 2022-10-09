@@ -47,39 +47,42 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_module_declaration(&mut self) -> Option<Node<'a>> {
+        // Errors if indentation is found.
         if self.indentation_level > 0 {
             println!("Error: Too much indentation.");
         }
 
+        // Consumes module token.
         self.take_token();
 
+        // Errors if module name is not found.
         if self.unexpected_end() {
             println!("Error: Expected module name.");
 
             return None;
         }
 
+        // Errors if invalid module name is found.
         if *self.this_token() != TokenType::UppercaseIdentifier {
             println!("Error: Invalid module name encountered.");
 
             return None;
         }
 
+        // Stores a reference to the module name.
+        let module_name = self.this_value();
+
+        // Consumes module name token.
         self.take_token();
 
-        if self.unexpected_end() {
-            println!("Error: Expected 'exposing' keyword.");
+        // Errors if stream is not exhausted and newline is not found.
+        if !self.end_of_stream() && *self.this_token() != TokenType::Newline {
+            println!("Error: Expected newline.");
 
             return None;
         }
 
-        if *self.this_token() != TokenType::ExposingKeyword {
-            println!("Error: Expected 'exposing' keyword.");
-        }
-
-        self.take_token();
-
-        println!("{:?}", *self.this_token());
+        println!("{}", std::str::from_utf8(module_name).unwrap());
 
         // parse imports
         // parse datatypes
@@ -87,7 +90,7 @@ impl<'a> Parser<'a> {
         // parse functions
 
         return Some(Node::ModuleDeclaration {
-            name: b"hello",
+            name: module_name,
             children: Vec::new(),
         });
     }
@@ -120,7 +123,7 @@ impl<'a> Parser<'a> {
     fn noncontinuous_indentation(&self) -> bool {
         match self.indentation_stack.last() {
             Some(expected_indentation) => {
-                if self.indentation_level > *expected_indentation {
+                if self.indentation_level >= *expected_indentation {
                     false
                 } else {
                     true
