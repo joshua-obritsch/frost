@@ -70,31 +70,14 @@ impl<'a> Lexer<'a> {
                     // Stores reference to token text.
                     let lexeme = &self.text[self.token_start..token_end];
 
-                    // Determines if indentation should be skipped.
-                    let skip_indentation = match self.tokens.last() {
-                        Some(last_token) => {
-                            // Do not skip if last token was newline.
-                            if last_token.type_ == TokenType::Newline {
-                                false
-                            // Skip if last token was not newline.
-                            } else {
-                                true
-                            }
-                        }
-                        // Do not skip if first token is indentation.
-                        None => false,
-                    };
-
-                    if token_type != TokenType::Indentation || !skip_indentation {
-                        // Adds token to vector.
-                        self.tokens.push(Token {
-                            line_number: self.line_number,
-                            line_offset: self.token_start - self.line_start,
-                            line_start: self.line_start,
-                            type_: token_type,
-                            value: lexeme,
-                        });
-                    }
+                    // Adds token to vector.
+                    self.tokens.push(Token {
+                        line_number: self.line_number,
+                        line_offset: self.token_start - self.line_start,
+                        line_start: self.line_start,
+                        type_: token_type,
+                        value: lexeme,
+                    });
 
                     // Increments line number and sets line start for next token.
                     self.line_number = self.next_line_number;
@@ -131,14 +114,14 @@ impl<'a> Lexer<'a> {
             b'|' => self.take_vertical_bar(),
 
             // Matches valid characters.
-            b'(' => Ok(TokenType::LeftParenthesis),
-            b')' => Ok(TokenType::RightParenthesis),
-            b',' => Ok(TokenType::Comma),
-            b'[' => Ok(TokenType::LeftBracket),
-            b'\\' => Ok(TokenType::Backslash),
-            b']' => Ok(TokenType::RightBracket),
-            b'_' => Ok(TokenType::Underscore),
-            b'}' => Ok(TokenType::RightBrace),
+            b'(' => self.take_token(TokenType::LeftParenthesis),
+            b')' => self.take_token(TokenType::RightParenthesis),
+            b',' => self.take_token(TokenType::Comma),
+            b'[' => self.take_token(TokenType::LeftBracket),
+            b'\\' => self.take_token(TokenType::Backslash),
+            b']' => self.take_token(TokenType::RightBracket),
+            b'_' => self.take_token(TokenType::Underscore),
+            b'}' => self.take_token(TokenType::RightBrace),
 
             // Matches invalid characters.
             b'#' => Err(ErrorType::InvalidNumberSign),
@@ -1043,6 +1026,13 @@ impl<'a> Lexer<'a> {
     }
 
     /**  |> Byte Consumption ********************************************************/
+
+    /// Consumes a byte and the given token.
+    fn take_token(&mut self, token_type: TokenType) -> Result<TokenType, ErrorType> {
+        self.take_byte();
+
+        Ok(token_type)
+    }
 
     /// Consumes bytes until the given condition is met.
     fn take_until(&mut self, cond: impl Fn(&u8) -> bool) -> &mut Lexer<'a> {

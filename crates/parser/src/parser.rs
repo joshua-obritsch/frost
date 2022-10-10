@@ -2,21 +2,23 @@ use crate::node::*;
 use lexer::token::*;
 
 pub struct Parser<'a> {
-    pub nodes: Option<Node<'a>>,
+    pub nodes: Option<Node>,
     indentation_level: usize,
     indentation_stack: Vec<usize>,
     index: usize,
+    is_first: bool,
     tokens: Vec<Token<'a>>,
 }
 
 impl<'a> Parser<'a> {
     pub fn from_tokens(tokens: Vec<Token<'a>>) -> Parser {
         Parser {
-            index: 0,
+            nodes: None,
             indentation_level: 0,
             indentation_stack: vec![0],
+            index: 0,
+            is_first: true,
             tokens: tokens,
-            nodes: None,
         }
     }
 
@@ -46,23 +48,33 @@ impl<'a> Parser<'a> {
         //self.nodes = self.parse_module();
     }
 
-    fn parse_module_declaration(&mut self) -> Option<Node<'a>> {
+    fn parse_module_declaration(&mut self) -> Option<Node> {
         // Errors if indentation is found.
         if self.indentation_level > 0 {
             println!("Error: Too much indentation.");
         }
 
-        // Consumes module token.
+        // Consumes module keyword.
         self.take_token();
 
-        // Errors if module name is not found.
-        if self.unexpected_end() {
+        // Errors if stream is exhausted or token is not indentation.
+        if self.end_or_not(TokenType::Indentation) {
             println!("Error: Expected module name.");
 
             return None;
         }
 
-        // Errors if invalid module name is found.
+        // Consumes indentation.
+        self.take_token();
+
+        // Errors if stream is exhausted.
+        if self.end_of_stream() {
+            println!("Error: Expected module name.");
+
+            return None;
+        }
+
+        // Errors if invalid module head is found.
         if *self.this_token() != TokenType::UppercaseIdentifier {
             println!("Error: Invalid module name encountered.");
 
@@ -70,10 +82,44 @@ impl<'a> Parser<'a> {
         }
 
         // Stores a reference to the module name.
-        let module_name = self.this_value();
+        let mut module_name = self.this_value().to_vec();
 
-        // Consumes module name token.
+        // Consumes module head.
         self.take_token();
+
+        // Consumes and captures module tail.
+        loop {
+            // Breaks if stream is exhausted or current token is newline.
+            if self.end_or(TokenType::Newline) {
+                break;
+            }
+
+            // Errors if current token is not period.
+            if *self.this_token() != TokenType::Period {
+                println!("Error: Invalid module name encountered.");
+
+                return None;
+            }
+
+            // Appends period to module name.
+            module_name.push(b'.');
+
+            // Consumes period.
+            self.take_token();
+
+            // Errors if stream is exhausted or current token is not uppercase identifier.
+            if self.end_or_not(TokenType::UppercaseIdentifier) {
+                println!("Error: Invalid module name encountered.");
+
+                return None;
+            }
+
+            // Appends uppercase identifier to module name.
+            module_name.append(&mut self.this_value().to_vec());
+
+            // Consumes uppercase identifier.
+            self.take_token();
+        }
 
         // Errors if stream is not exhausted and newline is not found.
         if !self.end_of_stream() && *self.this_token() != TokenType::Newline {
@@ -82,7 +128,7 @@ impl<'a> Parser<'a> {
             return None;
         }
 
-        println!("{}", std::str::from_utf8(module_name).unwrap());
+        println!("{}", String::from_utf8(module_name.clone()).unwrap());
 
         // parse imports
         // parse datatypes
@@ -108,7 +154,6 @@ impl<'a> Parser<'a> {
     #[inline(always)]
     fn take_token(&mut self) {
         self.index += 1;
-        self.take_whitespace();
     }
 
     #[inline(always)]
@@ -116,14 +161,28 @@ impl<'a> Parser<'a> {
         self.index == self.tokens.len()
     }
 
+    #[inline(always)]
+    fn end_or(&self, token_type: TokenType) -> bool {
+        self.index == self.tokens.len() || self.tokens[self.index].type_ == token_type
+    }
+
+    #[inline(always)]
+    fn end_or_not(&self, token_type: TokenType) -> bool {
+        self.index == self.tokens.len() || self.tokens[self.index].type_ != token_type
+    }
+
     fn unexpected_end(&self) -> bool {
         self.end_of_stream() || self.noncontinuous_indentation()
     }
 
     fn noncontinuous_indentation(&self) -> bool {
+        if !self.is_first {
+            return false;
+        }
+
         match self.indentation_stack.last() {
             Some(expected_indentation) => {
-                if self.indentation_level >= *expected_indentation {
+                if self.indentation_level > *expected_indentation {
                     false
                 } else {
                     true
@@ -140,6 +199,8 @@ impl<'a> Parser<'a> {
 
     /// Consumes whitespace tokens.
     fn take_whitespace(&mut self) {
+        self.is_first = false;
+
         loop {
             // Breaks if stream is exhausted or token is non-whitespace.
             if self.end_of_stream() || !self.is_whitespace() {
@@ -152,6 +213,7 @@ impl<'a> Parser<'a> {
             // Resets indentation level.
             } else if *self.this_token() == TokenType::Newline {
                 self.indentation_level = 0;
+                self.is_first = true;
             }
 
             // Consumes token.
