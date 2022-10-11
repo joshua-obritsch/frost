@@ -2,7 +2,7 @@ use crate::node::*;
 use lexer::token::*;
 
 pub struct Parser<'a> {
-    pub nodes: Option<Node>,
+    pub nodes: Option<Node<'a>>,
     indentation_level: usize,
     indentation_stack: Vec<usize>,
     index: usize,
@@ -48,7 +48,7 @@ impl<'a> Parser<'a> {
         //self.nodes = self.parse_module();
     }
 
-    fn parse_module_declaration(&mut self) -> Option<Node> {
+    fn parse_module_declaration(&mut self) -> Option<Node<'a>> {
         // Errors if indentation is found.
         if self.indentation_level > 0 {
             println!("Error: Too much indentation.");
@@ -67,6 +67,57 @@ impl<'a> Parser<'a> {
         // Consumes indentation.
         self.take_token();
 
+        // Parses and retrieves module name.
+        let module_name = match self.parse_module_name() {
+            Some(module_name) => module_name,
+            None => return None,
+        };
+
+        // Errors if stream is not exhausted and newline is not found.
+        if !self.end_of_stream() && *self.this_token() != TokenType::Newline {
+            println!("Error: Expected newline.");
+
+            return None;
+        }
+
+        let mut imports: Vec<Node<'a>> = Vec::new();
+
+        // Parses module body.
+        loop {
+            // Consumes whitespace.
+            self.take_whitespace();
+
+            // Breaks if stream is exhausted.
+            if self.end_of_stream() {
+                break;
+            }
+
+            match *self.this_token() {
+                TokenType::ImportKeyword => {
+                    self.parse_import_declaration();
+                }
+                _ => {
+                    println!("Error: Expected import, datatype, type synonym or function.");
+
+                    break;
+                }
+            }
+        }
+
+        println!("{}", String::from_utf8(module_name.clone()).unwrap());
+
+        // parse imports
+        // parse datatypes
+        // parse type synonyms
+        // parse functions
+
+        return Some(Node::ModuleDeclaration {
+            name: module_name,
+            children: Vec::new(),
+        });
+    }
+
+    fn parse_module_name(&mut self) -> Option<Vec<u8>> {
         // Errors if stream is exhausted.
         if self.end_of_stream() {
             println!("Error: Expected module name.");
@@ -121,6 +172,34 @@ impl<'a> Parser<'a> {
             self.take_token();
         }
 
+        Some(module_name)
+    }
+
+    fn parse_import_declaration(&mut self) -> Option<Node<'a>> {
+        // Errors if indentation is found.
+        if self.indentation_level > 0 {
+            println!("Error: Too much indentation.");
+        }
+
+        // Consumes import keyword.
+        self.take_token();
+
+        // Errors if stream is exhausted or token is not indentation.
+        if self.end_or_not(TokenType::Indentation) {
+            println!("Error: Expected module name.");
+
+            return None;
+        }
+
+        // Consumes indentation.
+        self.take_token();
+
+        // Parses and retrieves module name.
+        let module_name = match self.parse_module_name() {
+            Some(module_name) => module_name,
+            None => return None,
+        };
+
         // Errors if stream is not exhausted and newline is not found.
         if !self.end_of_stream() && *self.this_token() != TokenType::Newline {
             println!("Error: Expected newline.");
@@ -128,17 +207,16 @@ impl<'a> Parser<'a> {
             return None;
         }
 
-        println!("{}", String::from_utf8(module_name.clone()).unwrap());
+        if self.end_or(TokenType::Newline) {
+            return Some(Node::ImportDeclaration {
+                module_name,
+                qualified_name: None,
+                imports: Vec::new(),
+            });
+        }
 
-        // parse imports
-        // parse datatypes
-        // parse type synonyms
-        // parse functions
-
-        return Some(Node::ModuleDeclaration {
-            name: module_name,
-            children: Vec::new(),
-        });
+        // Consumes indentation.
+        self.take_token();
     }
 
     #[inline(always)]
