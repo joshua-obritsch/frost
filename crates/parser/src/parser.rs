@@ -80,6 +80,7 @@ impl<'a> Parser<'a> {
             return None;
         }
 
+        // Stores a reference to imports.
         let mut imports: Vec<Node<'a>> = Vec::new();
 
         // Parses module body.
