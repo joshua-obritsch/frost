@@ -258,7 +258,7 @@ impl<'a> Lexer<'a> {
             // Consumes '0'.
             self.take_byte();
 
-            // Eject if stream is exhausted.
+            // Ejects if stream is exhausted.
             if self.end_of_stream() {
                 return Ok(TokenType::IntegerLiteral);
             }
