@@ -94,6 +94,7 @@ impl<'a> Parser<'a> {
             }
 
             match *self.this_token() {
+                // Parses import if import keyword is found.
                 TokenType::ImportKeyword => {
                     self.parse_import_declaration();
                 }
