@@ -98,6 +98,7 @@ impl<'a> Parser<'a> {
                 TokenType::ImportKeyword => {
                     self.parse_import_declaration();
                 }
+                // Errors on unexpected token.
                 _ => {
                     println!("Error: Expected import, datatype, type synonym or function.");
 
