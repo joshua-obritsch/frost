@@ -203,6 +203,24 @@ impl<'a> Parser<'a> {
             None => return None,
         };
 
+        // Ejects if stream is exhausted or token is newline.
+        if self.end_or(TokenType::Newline) {
+            return Some(Node::ImportDeclaration {
+                module_name,
+                qualified_name: None,
+                imports: None,
+            });
+        }
+
+        if *self.this_token() != TokenType::Indentation {
+            println!("Error: Expected qualified alias or list of functions.");
+
+            return None;
+        }
+
+        // Parses and retrieves qualified name.
+        let qualified_name = self.parse_qualified_name();
+
         // Errors if stream is not exhausted and newline is not found.
         if !self.end_of_stream() && *self.this_token() != TokenType::Newline {
             println!("Error: Expected newline.");
@@ -210,16 +228,25 @@ impl<'a> Parser<'a> {
             return None;
         }
 
-        if self.end_or(TokenType::Newline) {
-            return Some(Node::ImportDeclaration {
-                module_name,
-                qualified_name: None,
-                imports: Vec::new(),
-            });
+        // Consumes indentation.
+        self.take_token();
+    }
+
+    fn parse_qualified_name(&mut self) -> Option<Node<'a>> {
+        // Ejects if stream is exhausted or token is not indentation.
+        if self.end_or_not(TokenType::Indentation) {
+            return None;
         }
 
         // Consumes indentation.
         self.take_token();
+
+        // Errors if token is not as keyword.
+        if *self.this_token != TokenType::AsKeyword {
+            println!("Error: Expected as keyword.");
+
+            return None;
+        }
     }
 
     #[inline(always)]

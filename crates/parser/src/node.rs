@@ -10,6 +10,6 @@ pub enum Node<'a> {
     ImportDeclaration {
         module_name: Vec<u8>,
         qualified_name: Option<Vec<u8>>,
-        imports: Vec<&'a [u8]>,
+        imports: Option<Vec<&'a [u8]>>,
     },
 }
