@@ -212,6 +212,7 @@ impl<'a> Parser<'a> {
             });
         }
 
+        // Errors if token is not indentation.
         if *self.this_token() != TokenType::Indentation {
             println!("Error: Expected qualified alias or list of functions.");
 
