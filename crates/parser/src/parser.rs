@@ -231,6 +231,8 @@ impl<'a> Parser<'a> {
 
         // Consumes indentation.
         self.take_token();
+
+        None
     }
 
     fn parse_qualified_name(&mut self) -> Option<Node<'a>> {
@@ -243,11 +245,13 @@ impl<'a> Parser<'a> {
         self.take_token();
 
         // Errors if token is not as keyword.
-        if *self.this_token != TokenType::AsKeyword {
+        if *self.this_token() != TokenType::AsKeyword {
             println!("Error: Expected as keyword.");
 
             return None;
         }
+
+        None
     }
 
     #[inline(always)]
