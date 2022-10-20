@@ -178,6 +178,7 @@ impl<'a> Parser<'a> {
         Some(module_name)
     }
 
+    /// Parses an import declaration.
     fn parse_import_declaration(&mut self) -> Option<Node<'a>> {
         // Errors if indentation is found.
         if self.indentation_level > 0 {
