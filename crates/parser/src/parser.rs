@@ -12,6 +12,7 @@ pub struct Parser<'a> {
 }
 
 impl<'a> Parser<'a> {
+    /// Instantiates a parser from a list of tokens.
     pub fn from_tokens(tokens: Vec<Token<'a>>) -> Parser {
         Parser {
             nodes: None,
