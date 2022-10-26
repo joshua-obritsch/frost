@@ -24,6 +24,7 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Parses a list of tokens.
     pub fn parse(&mut self) {
         // Ejects if nothing to parse.
         if self.tokens.len() == 0 {
