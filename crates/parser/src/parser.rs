@@ -4,6 +4,7 @@ use lexer::token::*;
 pub struct Parser<'a> {
     /// A node representing the root node.
     pub nodes: Option<Node<'a>>,
+    /// The current indentation level.
     indentation_level: usize,
     indentation_stack: Vec<usize>,
     index: usize,
