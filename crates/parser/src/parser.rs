@@ -6,6 +6,7 @@ pub struct Parser<'a> {
     pub nodes: Option<Node<'a>>,
     /// The current indentation level.
     indentation_level: usize,
+    /// The indentation stack.
     indentation_stack: Vec<usize>,
     index: usize,
     is_first: bool,
