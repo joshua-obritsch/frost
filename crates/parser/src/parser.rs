@@ -8,6 +8,7 @@ pub struct Parser<'a> {
     indentation_level: usize,
     /// The indentation stack.
     indentation_stack: Vec<usize>,
+    /// The current token index.
     index: usize,
     is_first: bool,
     tokens: Vec<Token<'a>>,
