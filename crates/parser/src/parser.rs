@@ -10,6 +10,7 @@ pub struct Parser<'a> {
     indentation_stack: Vec<usize>,
     /// The current token index.
     index: usize,
+    /// Indicates whether token is the first after indentation.
     is_first: bool,
     tokens: Vec<Token<'a>>,
 }
