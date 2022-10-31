@@ -12,6 +12,7 @@ pub struct Parser<'a> {
     index: usize,
     /// Indicates whether token is the first after indentation.
     is_first: bool,
+    /// A list of tokens.
     tokens: Vec<Token<'a>>,
 }
 
