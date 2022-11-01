@@ -1,6 +1,7 @@
 use crate::node::*;
 use lexer::token::*;
 
+/// A parser for the Frost programming language.
 pub struct Parser<'a> {
     /// A node representing the root node.
     pub nodes: Option<Node<'a>>,
