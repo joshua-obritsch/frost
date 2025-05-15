@@ -35,7 +35,7 @@ impl<'a> Lexer<'a> {
     /** ||> Constructors ************************************************************/
 
     /// Creates a new lexer.
-    pub fn new(text: &'a str) -> Lexer {
+    pub fn new(text: &'a str) -> Lexer<'a> {
         Lexer {
             text: text.as_bytes(),
             tokens: Vec::new(),

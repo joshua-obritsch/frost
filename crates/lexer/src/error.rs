@@ -187,7 +187,7 @@ impl ErrorMessage {
                     An invalid character was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try removing the number sign as it is not syntactically valid in Frost.
+                    Try removing the number sign as it is not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -197,7 +197,7 @@ impl ErrorMessage {
                     An invalid character was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try removing the dollar sign as it is not syntactically valid in Frost.
+                    Try removing the dollar sign as it is not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -207,7 +207,7 @@ impl ErrorMessage {
                     An invalid character was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try removing the semicolon as it is not syntactically valid in Frost.
+                    Try removing the semicolon as it is not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -217,7 +217,7 @@ impl ErrorMessage {
                     An invalid character was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try removing the at sign as it is not syntactically valid in Frost.
+                    Try removing the at sign as it is not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -227,7 +227,7 @@ impl ErrorMessage {
                     An invalid character was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try removing the backtick as it is not syntactically valid in Frost.
+                    Try removing the backtick as it is not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -237,7 +237,7 @@ impl ErrorMessage {
                     An invalid character was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try removing the tilde as it is not syntactically valid in Frost.
+                    Try removing the tilde as it is not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -247,7 +247,7 @@ impl ErrorMessage {
                     An invalid character was encountered on the following line:
                 "#},
                 suggestion: indoc! {r#"
-                    Try removing the character as it is not syntactically valid in Frost.
+                    Try removing the character as it is not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Character,
             },
@@ -259,7 +259,7 @@ impl ErrorMessage {
                 "#},
                 suggestion: indoc! {r#"
                     Try adding a character between the single quotes as empty character literals are
-                    not syntactically valid in Frost.
+                    not syntactically valid in Ice.
                 "#},
                 underline_type: UnderlineType::Token,
             },

@@ -1,7 +1,7 @@
 use crate::node::*;
 use lexer::token::*;
 
-/// A parser for the Frost programming language.
+/// A parser for the Ice programming language.
 pub struct Parser<'a> {
     /// A node representing the root node.
     pub nodes: Option<Node<'a>>,
@@ -19,14 +19,14 @@ pub struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     /// Instantiates a parser from a list of tokens.
-    pub fn from_tokens(tokens: Vec<Token<'a>>) -> Parser {
+    pub fn from_tokens(tokens: Vec<Token<'a>>) -> Parser<'a> {
         Parser {
             nodes: None,
             indentation_level: 0,
             indentation_stack: vec![0],
             index: 0,
             is_first: true,
-            tokens: tokens,
+            tokens,
         }
     }
 
